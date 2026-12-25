@@ -34,18 +34,15 @@ The house in these pictures is made up, and so are the drawn camera images.
 
 ## Installation
 
-There is no prebuilt download yet, so build it once with Node.js:
-
-```bash
-git clone https://github.com/martinhoess/hearth && cd hearth
-npm install && npm run build     # writes hearth.js and the font to dist/
-```
-
-1. Copy the files from `dist/` to `/config/www/hearth/`.
-2. Add `/local/hearth/hearth.js` as a dashboard resource of type *JavaScript module*.
-3. Install [kiosk-mode](https://github.com/NemesisRE/kiosk-mode). hearth fills the whole screen, and without it the header of
+1. Get the card, either way:
+   - **Marketplace** (formerly HACS): Settings → Marketplace → add `https://github.com/martinhoess/hearth` as a custom repository
+     of type *Dashboard*, then install **hearth**.
+   - **By hand:** download all files of the [latest release](https://github.com/martinhoess/hearth/releases/latest), put them into
+     `/config/www/hearth/` and add `/local/hearth/hearth.js` as a dashboard resource of type *JavaScript module*. Keep the font
+     next to the script.
+2. Install [kiosk-mode](https://github.com/NemesisRE/kiosk-mode). hearth fills the whole screen, and without it the header of
    Home Assistant covers the calendar at the top.
-4. Create a new dashboard, open its raw configuration editor and paste this:
+3. Create a new dashboard, open its raw configuration editor and paste this:
 
 ```yaml
 kiosk_mode:
@@ -60,7 +57,7 @@ views:
           - office
 ```
 
-5. Give the light, switch, fan, climate and sensor entities you want to see the label `dashboard`. The label goes on the entity, not on the
+4. Give the light, switch, fan, climate and sensor entities you want to see the label `dashboard`. The label goes on the entity, not on the
    device. They show up in the room of their area. Hidden entities stay hidden.
 
 The temperature and humidity of a room are the ones you picked in the settings of its area.

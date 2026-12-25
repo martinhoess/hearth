@@ -26,6 +26,11 @@ erfundene Haus aus `demo/`, nie ein echtes.
 Dieses Repo liefert nur `dist/`. Welches Haus es bekommt, steht im Repo mit den Hausdaten, dort auch der Aufruf und die Prüfsumme.
 Beleg: Die ausgelieferte `/local/hearth/hearth.js` hat dieselbe SHA-256 wie `dist/hearth.js`. Ein Neustart von Home Assistant ist nicht nötig.
 
+## Release
+
+Version in `package.json`, Tag `v<Version>` auf GitHub, angehängt alle Dateien aus `dist/` (`hearth.js`, `rubik.woff2`, `rubik-license.txt`). HACS lädt genau diese Anhänge.
+Beleg: Die SHA-256 der Anhänge ist gleich der von `dist/`, der Workflow „Validate“ ist grün.
+
 ## Nicht abgedeckt
 
 - iPhone-App: Safe-Area, Zurück-Wischen und Tippgefühl sind am echten Gerät zu prüfen.
