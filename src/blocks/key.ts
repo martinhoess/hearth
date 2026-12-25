@@ -1,0 +1,30 @@
+import { css, html, nothing } from "lit";
+import { shared } from "../base/style.ts";
+import { t } from "../base/text.ts";
+import { icon, state_icon } from "../base/icon.ts";
+import { color_of, is_active, lost, plan_of } from "../base/ha.ts";
+import { HearthSwitch } from "./switch.ts";
+
+/** Knopf im Raumkasten. Eine Uhr heißt, dass eine Schaltung geplant ist. */
+export class HearthKey extends HearthSwitch {
+  static override styles = [shared, css`
+    button { position: relative; inline-size: 100%; block-size: 74px; display: grid; justify-items: center; align-content: center; gap: 4px; border-radius: var(--h-r-btn); background: var(--h-raised); color: var(--h-soft); font-size: var(--h-xs); line-height: 1.5; transition: scale var(--h-quick) ease-out; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    button > :is(ha-icon, ha-state-icon) { --mdc-icon-size: 30px; }
+    button:active { scale: .95; }
+    button[aria-pressed="true"] { background: var(--h-high); color: var(--h-ink); }
+    :is([aria-pressed="true"], .tint, .armed) > :is(ha-icon, ha-state-icon) { color: var(--c); }
+    button.armed { background: color-mix(in srgb, var(--c) 28%, var(--h-raised)); color: var(--h-ink); }
+    button:disabled { opacity: .45; }
+    .name { max-inline-size: 100%; padding-inline: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .plan { position: absolute; inset-block-start: 5px; inset-inline-end: 6px; }
+    .plan ha-icon { --mdc-icon-size: 14px; color: var(--h-light); }
+  `];
+  protected override render() {
+    const h = this.hass, id = this.entity, s = this.state, o = this.option, on = this.on, armed = this.armed, name = o?.verbs?.[on ? 1 : 0] ?? o?.short ?? this.label;
+    const color = armed || o?.verbs ? (on ? "bad" : "good") : on && !is_active(h, id, o) ? "ink" : color_of(id, o);  // Steckdose an, Gerät steht: hell statt farbig
+    return html`<button type="button" class=${armed ? "armed" : o?.verbs ? "tint" : ""} style="--c:var(--h-${color})" aria-pressed=${on} aria-label=${armed ? t("{}, zum Bestätigen noch einmal tippen", name) : name} ?disabled=${lost(s)}
+        @pointerdown=${this.down} @pointermove=${this.move} @pointerup=${this.up} @pointercancel=${this.up} @contextmenu=${this.menu} @click=${this.press}>
+      ${armed ? icon("lock-open-variant") : state_icon(h, s, o?.icon)}<span class="name">${name}</span>${plan_of(h, this.timer) ? html`<span class="plan">${icon("timer-outline")}</span>` : nothing}</button>`;
+  }
+}
+customElements.define("hearth-key", HearthKey);

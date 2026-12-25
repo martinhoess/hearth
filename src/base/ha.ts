@@ -1,0 +1,121 @@
+import { digits_of, locale, percent_text, t } from "./text.ts";
+
+/** Der Ausschnitt von HAs `hass`, den hearth braucht. Alles hier ist rein und ohne DOM, also mit node testbar. */
+export interface State { entity_id: string; state: string; attributes: Record<string, any>; last_changed?: string }
+export interface Entity { entity_id: string; device_id?: string | null; area_id?: string | null; labels?: string[]; hidden?: boolean;
+  platform?: string; translation_key?: string | null }
+export interface Area { area_id: string; name: string; icon?: string | null; temperature_entity_id?: string | null; humidity_entity_id?: string | null }
+export interface Hass {
+  /** Sprache der Oberfläche, aus dem Profil */ language?: string; locale?: { time_format?: string; number_format?: string };
+  states: Record<string, State>; entities: Record<string, Entity>; devices: Record<string, { area_id?: string | null; labels?: string[]; name?: string | null; name_by_user?: string | null }>; areas: Record<string, Area>;
+  callService(domain: string, service: string, data?: object, target?: object): Promise<unknown>;
+  callWS<T>(message: object): Promise<T>;
+  connection: { subscribeMessage<T>(callback: (message: T) => void, message: object): Promise<() => void> };
+  callApi<T>(method: "GET", path: string): Promise<T>;
+  formatEntityAttributeValue?(state: State, attribute: string, value?: unknown): string;
+}
+/**
+ * Abweichungen je Gerät, die HA nicht kennt. `confirm`: zweiter Tipp beim Ausschalten („off“) oder immer („always“). `active`: Entität, die sagt, ob es
+ * wirklich läuft, etwa bei einer Waschmaschine an der Steckdose. `short`: Name auf dem schmalen Knopf. `verbs`: was ein Tipp tut, erst fürs Einschalten,
+ * dann fürs Ausschalten („Einbuchen“, „Ausbuchen“). `timer`: Sensoren von run_timer, wenn das Gerät in HA kein eigenes Gerät hat. `workday`: Knopf nur Montag bis Freitag, solange keiner dieser Kalender läuft.
+ * `low`: Messwert, unter dem ein Sensor auffällt.
+ */
+export interface Option { active?: string; icon?: string; color?: Color; name?: string; short?: string; group?: string; confirm?: "off" | "always"; labels?: Record<string, string>; verbs?: [string, string]; workday?: string[]; timer?: Timer; low?: number }
+export type Color = "light" | "heat" | "cool" | "good" | "bad" | "warn" | "plum";
+export interface Room { area: string; icon?: string; light?: string | false; devices?: string[]; /** draußen ist hohe Feuchte kein Warnzeichen */ outdoor?: boolean }
+/** Eintrag im Laufbalken. Läuft, wenn die Entität an ist oder in `states` steht. `left`: Restzeit, `until`: Zeitpunkt, `progress`: Prozent, `open`: Pop-up. Statt es zu öffnen, drückt ein Tipp mit `press` diese Taste, mit `cancel` bricht der zweite Tipp den nächsten Timer dieser timer_list ab; ist sie leer, läuft nichts. */
+export interface Running { entity: string; name: string; icon: string; color?: Color; states?: string[]; left?: string; until?: string; progress?: string; open?: string; press?: string; cancel?: string; alarm?: boolean }
+/** Kalender, der wichtigste zuerst. `home: false` steht nur in der Woche, `trim` fällt am Ende des Titels weg. */
+export interface Calendar { entity: string; icon: string; color?: Color | "soft"; home?: boolean; trim?: string }
+/** Der Raum, in dem man ist. `keys`: feste Plätze je Zustand des Sensors, `null` lässt einen frei; ohne sie stehen die ersten vier Geräte da. `away`: Zustand für unterwegs. */
+export interface Here { sensor: string; away: string; keys?: Record<string, (string | null)[]> }
+/** Gerät auf der Karte. `off`: anfangs ausgeblendet. */
+export interface Tracker { entity: string; name: string; icon: string; color: Color; off?: boolean }
+/** Energieseite. `now`: Werte neben dem Netz, `above` zeigt einen erst über dieser Grenze. `chart`: Verbrauch, dann Erzeugung. `solar`: Anlage mit eigenem Verlauf. */
+export interface Energy { now: { entity: string; name: string; icon: string; color: Color; above?: number }[]; chart: string[]; solar?: { name: string; entity: string };
+  sums: { name: string; icon: string; color: Color; day: string; month: string; year: string; tomorrow?: string }[] }
+/** Zeilen der Systemseite. Mehrere Entitäten in einer Zeile ergeben eine Spanne. */
+export interface Group { title: string; rows: { name: string; icon: string; entities: string[]; note?: { name: string; entity: string } }[] }
+/** Verweis auf eine andere App oder Seite. */
+export interface Link { name: string; url: string; icon: string }
+export interface Config { rooms: Room[]; label: string; strip: string[]; options: Record<string, Option>;
+  running: Running[]; calendars: Calendar[]; here?: Here; cameras: string[]; grid?: string; map?: Tracker[];
+  energy?: Energy; system: Group[]; /** Gesprächsagent */ agent?: string; /** Liste hinter „Einkauf“, etwa todo.shopping */ shopping?: string; /** Kacheln unter „Mehr“ */ apps: Link[]; /** Knopf oben im Pop-up, je Seite */ links: Record<string, Link>; battery_label: string; important_label: string; expose_label: string }
+export const DEFAULTS: Omit<Config, "rooms"> = { label: "dashboard", strip: [], options: {}, running: [], calendars: [], cameras: [], system: [], apps: [], links: {}, battery_label: "battery", important_label: "important", expose_label: "expose" };
+
+export const domain = (id: string) => id.slice(0, id.indexOf("."));
+export const lost = (s?: State) => !s || s.state === "unavailable" || s.state === "unknown";
+export const is_on = (s?: State) => !!s && !lost(s) && s.state !== "off";
+/** Läuft das Gerät wirklich? Eine eingeschaltete Steckdose allein heißt das nicht immer. */
+export const is_active = (h: Hass, id: string, o?: Option) => is_on(h.states[id]) && (!o?.active || is_on(h.states[o.active]));
+export const is_damp = (room: Room, s?: State) => !room.outdoor && !lost(s) && +s!.state > 75;
+export const area_of = (h: Hass, id: string) => h.entities[id]?.area_id ?? h.devices[h.entities[id]?.device_id ?? ""]?.area_id ?? null;
+
+const COLOR: Record<string, Color> = { light: "light", climate: "heat", fan: "cool" };
+export const color_of = (id: string, o?: Option): Color => o?.color ?? COLOR[domain(id)] ?? "good";
+export const group_of = (id: string, o?: Option) => o?.group ?? (["climate", "fan"].includes(domain(id)) ? t("Klima") : domain(id) === "sensor" ? t("Werte") : t("Geräte"));
+
+/** „Steckdose Heizdecke Wohnzimmer“ → „Heizdecke“: Vorsatz und Raumname fallen weg, sie stehen schon darüber. */
+export function name_of(h: Hass, id: string, c: Pick<Config, "strip" | "options">): string {
+  const own = c.options[id]?.name; if (own) return own;
+  let n: string = h.states[id]?.attributes.friendly_name ?? id;
+  for (const p of c.strip) if (n.startsWith(p + " ")) { n = n.slice(p.length + 1); break; }
+  const a = h.areas[area_of(h, id) ?? ""]?.name;
+  return a && n.endsWith(" " + a) ? n.slice(0, -a.length - 1) : n;
+}
+
+const SWITCHES = ["light", "switch", "fan", "climate"];
+/** Geräte und Licht eines Raums: ausdrücklich genannt oder über das Label. Versteckte (`hidden_by`) bleiben weg. Reihenfolge wie in `options`, der Rest danach nach Name. Sensoren mit dem Label stehen für sich, sie lassen sich nicht schalten. */
+export function resolve_room(h: Hass, room: Room, c: Pick<Config, "label" | "options" | "strip">): { light?: string; devices: string[]; sensors: string[] } {
+  const all = Object.values(h.entities).filter((e) => !e.hidden && e.labels?.includes(c.label) && area_of(h, e.entity_id) === room.area).map((e) => e.entity_id);
+  const order = Object.keys(c.options), rank = (id: string) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
+  all.sort((a, b) => rank(a) - rank(b) || name_of(h, a, c).localeCompare(name_of(h, b, c), locale()));
+  const tagged = all.filter((id) => SWITCHES.includes(domain(id)));
+  const light = room.light === false ? undefined : room.light ?? tagged.find((id) => domain(id) === "light");
+  return { light, devices: (room.devices ?? tagged).filter((id) => id !== light), sensors: all.filter((id) => domain(id) === "sensor") };
+}
+
+/** Alles Schaltbare nach Raum: was ein Raum schon zeigt und was das Label freigibt. Räume in der eingestellten Reihenfolge, dann die übrigen, zuletzt ohne Bereich. */
+export function all_devices(h: Hass, c: Config): [string, string[]][] {
+  const ids = new Set(c.rooms.flatMap((r) => { const x = resolve_room(h, r, c); return x.light ? [x.light, ...x.devices] : x.devices; }));
+  for (const e of Object.values(h.entities)) if (!e.hidden && e.labels?.includes(c.expose_label)) ids.add(e.entity_id);
+  const rank = (a: string) => { const i = c.rooms.findIndex((r) => r.area === a); return i < 0 ? (a ? 99 : 100) : i; };
+  const heater = (id: string) => domain(id) === "climate" && !!sibling(h, id, (e) => domain(e.entity_id) === "fan");  // steht schon auf der Seite des Lüfters
+  const groups = Map.groupBy([...ids].filter((id) => h.states[id] && SWITCHES.includes(domain(id)) && !heater(id)), (id) => area_of(h, id) ?? "");
+  return [...groups].sort(([a], [b]) => rank(a) - rank(b)).map(([a, list]) => [h.areas[a]?.name ?? t("Ganzes Haus"), list]);
+}
+
+/** Bricht den Timer ab, der als nächster abläuft. Die Liste zeigt HA nur auf Anfrage. */
+export async function cancel_next(h: Hass, list: string): Promise<void> {
+  const target = { entity_id: list }, r = await h.callWS<{ response: Record<string, { timers: { timer_id: string; remaining: number }[] }> }>({ type: "call_service", domain: "timer_list", service: "get_timers", service_data: { status: ["active"] }, target, return_response: true });
+  const next = r.response[list]?.timers.sort((a, b) => a.remaining - b.remaining)[0]; if (next) await h.callService("timer_list", "cancel_timer", { timer_id: next.timer_id }, target);
+}
+
+/** Entität derselben Hardware, etwa der Timer von run_timer oder der Schwenkwinkel. */
+export const sibling = (h: Hass, id: string, match: (e: Entity) => boolean) => {
+  const d = h.entities[id]?.device_id;
+  return d ? Object.values(h.entities).find((e) => e.device_id === d && match(e))?.entity_id : undefined;
+};
+export interface Timer { off: string; on?: string }
+export function timer_of(h: Hass, id: string, o?: Option): Timer | undefined {
+  if (o?.timer) return o.timer;
+  const by = (key: string) => sibling(h, id, (e) => e.platform === "run_timer" && e.translation_key === key);
+  const off = by("off_time"); return off ? { off, on: by("on_time") } : undefined;
+}
+/** Nächste geplante Schaltung, nur wenn sie noch bevorsteht. */
+export function plan_of(h: Hass, t: Timer | undefined, now = Date.now()): { what: "off" | "on"; at: Date } | undefined {
+  for (const what of ["off", "on"] as const) {
+    const s = t && t[what] ? h.states[t[what]!] : undefined;
+    if (s && !lost(s) && Date.parse(s.state) > now) return { what, at: new Date(s.state) };
+  }
+  return undefined;
+}
+
+/** Zahl einer Entität, sonst nichts. */
+export const value_of = (s?: State) => (lost(s) || s!.state.trim() === "" || isNaN(+s!.state) ? undefined : +s!.state);
+export { clock } from "./text.ts";
+export const number = (v: number, digits = 1) => digits_of(v, { maximumFractionDigits: digits });
+export const degrees = (s?: State) => (lost(s) || isNaN(+s!.state) ? "" : digits_of(+s!.state, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "°");
+export const percent = (s?: State) => (lost(s) || isNaN(+s!.state) ? "" : percent_text(Math.round(+s!.state)));
+/** Unter 16 °C kühl, über 24 °C warm. */
+export function temperature_color(s: State) { const v = s.attributes.unit_of_measurement === "°F" ? (+s.state - 32) / 1.8 : +s.state; return v < 16 ? "cool" : v > 24 ? "heat" : "ink"; }

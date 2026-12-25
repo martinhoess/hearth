@@ -1,0 +1,43 @@
+/** Regeln der Startseite. Rein und ohne DOM. */
+import { digits_of } from "./text.ts";
+import { type Hass, type Option, type Running, type State, is_on, lost } from "./ha.ts";
+
+const MINUTES: Record<string, number> = { h: 60, min: 1, minutes: 1, s: 1 / 60 };
+const minutes_left = (s?: State) => (lost(s) ? NaN : +s!.state * (MINUTES[s!.attributes.unit_of_measurement] ?? NaN));
+/** „0:42“ aus Minuten, Stunden oder Sekunden. Leer, wenn nichts bekannt oder nichts übrig ist. */
+export const left_text = (s?: State): string => minutes_text(minutes_left(s));
+export function until_text(s: State | undefined, now = Date.now()): string { return lost(s) ? "" : minutes_text((Date.parse(s!.state) - now) / 6e4); }
+function minutes_text(v: number): string {
+  const m = Math.ceil(v - 1e-6); return m > 0 ? Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") : "";
+}
+
+/** Füllung des Laufbalkens in Prozent. Ohne eigenen Fortschritt aus Anfang und Ende: run_timer nennt beides (`started_at`), sonst zählt, seit wann das Ende feststeht oder das Gerät läuft. 0, wenn etwas davon fehlt. */
+export function done_percent(states: Hass["states"], r: Running, now = Date.now()): number {
+  if (r.alarm || r.press) return 100;
+  const until = states[r.until ?? ""], from = r.until ? until : states[r.entity], start = Date.parse((r.until && until?.attributes.started_at !== undefined ? until.attributes.started_at : from?.last_changed) ?? ""), end = r.until ? Date.parse(until?.state ?? "") : now + minutes_left(states[r.left ?? ""]) * 6e4;
+  const v = r.progress ? +(states[r.progress]?.state ?? 0) : end > start ? ((now - start) / (end - start)) * 100 : 0;
+  return Math.max(0, Math.min(100, v || 0));
+}
+
+/** Je kleiner, desto weiter vorn: Warnungen, dann die kürzeste Restzeit, zuletzt was keine kennt. Null zählt als unbekannt, so meldet es ein Drucker beim Vorbereiten. */
+function urgency(states: Hass["states"], r: Running, now: number): number {
+  const m = r.until ? (Date.parse(states[r.until]?.state ?? "") - now) / 6e4 : minutes_left(states[r.left ?? ""]);
+  return r.color === "warn" ? -Number.MAX_VALUE : m > 0 ? m : Number.MAX_VALUE;
+}
+/** Was gerade läuft, Dringendes zuerst, bei Gleichstand wie eingestellt. Eine Meldung verdrängt alles andere, mehr als drei passen nicht. */
+export function running_now(h: Hass, list: Running[], now = Date.now()): Running[] {
+  const on = list.filter((r) => (!r.cancel || +(h.states[r.cancel]?.state ?? 0) > 0) && (r.states ? r.states.includes(h.states[r.entity]?.state ?? "") : is_on(h.states[r.entity]))), alarm = on.filter((r) => r.alarm);
+  return (alarm.length ? alarm : on).map((r) => ({ r, at: urgency(h.states, r, now) })).sort((a, b) => a.at - b.at).slice(0, 3).map((x) => x.r);
+}
+
+/** Montag bis Freitag, und keiner der Kalender (Urlaub, Feiertage) läuft. */
+export const is_workday = (h: Hass, off: string[], now = new Date()) => now.getDay() % 6 !== 0 && !off.some((id) => h.states[id]?.state === "on");
+export const key_shown = (h: Hass, id: string, o?: Option, now?: Date) => !!h.states[id] && (!o?.workday || is_on(h.states[id]) || is_workday(h, o.workday, now));
+
+export type Flow = "bad" | "good" | "soft";
+/** Bezug rot, Einspeisung grün. Nahe null bleibt die Farbe stehen, dort pendelt ein geregelter Speicher ständig. */
+export const flow_of = (s: State | undefined, before: Flow): Flow => (lost(s) || isNaN(+s!.state) ? "soft" : +s!.state > 20 ? "bad" : +s!.state < -20 ? "good" : before);
+
+export const watts = (v?: number) => (v === undefined ? "–" : digits_of(Math.round(v)) + " W");
+/** Drei Stellen reichen: „0,01“, „8,8“, „377“, „5.218“. */
+export const kwh = (v?: number) => (v === undefined ? "–" : digits_of(v, { maximumFractionDigits: v >= 100 ? 0 : v >= 1 ? 1 : 2 }));

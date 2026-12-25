@@ -1,0 +1,45 @@
+import { css, html, nothing } from "lit";
+import { HearthElement, Arm, Every } from "../base/element.ts";
+import { shared } from "../base/style.ts";
+import { t } from "../base/text.ts";
+import { icon } from "../base/icon.ts";
+import { type Config, type Running, cancel_next } from "../base/ha.ts";
+import { done_percent, left_text, running_now, until_text } from "../base/home.ts";
+
+/** Was gerade läuft. Steht fest über der Leiste. Der Platz bleibt auch leer stehen, damit darüber nichts springt. */
+export class HearthStrip extends HearthElement {
+  static override properties = { config: { attribute: false } };
+  declare config: Config; private counting = false; private arm = new Arm(this);
+  constructor() { super(); new Every(this, 60e3, () => this.requestUpdate(), () => !this.counting); }
+  protected override watched() { return this.config.running.flatMap((r) => [r.entity, r.left, r.until, r.progress, r.cancel]).filter((x): x is string => !!x); }
+  static override styles = [shared, css`
+    :host { block-size: var(--h-row); flex: none; }
+    div { display: flex; gap: 8px; }
+    button { position: relative; flex: 1 1 0; display: flex; align-items: center; gap: 9px; block-size: var(--h-row); padding-inline: 12px; border-radius: var(--h-r-card); background: var(--h-card); overflow: hidden; text-align: start; }
+    button > * { position: relative; }
+    i { position: absolute; inset-block: 0; inset-inline-start: 0; background: color-mix(in srgb, var(--c) 38%, transparent); }
+    ha-icon { color: var(--c); }
+    span { font-size: var(--h-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    b { margin-inline-start: auto; font-weight: 500; font-size: var(--h-m); font-variant-numeric: tabular-nums; }
+    .tight span { display: none; }
+    .armed { box-shadow: inset 0 0 0 2px var(--h-bad); }
+    .alarm i { background: var(--h-bad); }
+    .alarm :is(ha-icon, span) { color: #1c0f0c; }
+    .alarm span { font-weight: 500; font-size: 1rem; }
+  `];
+  /** Scharf ist dieser eine Timer. Rückt der nächste nach, gilt der erste Tipp nicht mehr. */
+  private key(r: Running) { return r.entity + this.hass.states[r.entity]?.state; }
+  private tap(r: Running) {
+    if (r.press) void this.call(r.press, "button.press");
+    else if (r.cancel) this.arm.press(this.key(r), true, () => void cancel_next(this.hass, r.cancel!).catch(() => {}));  // den Fehler zeigt der stehen bleibende Eintrag
+    else this.open(r.open!);
+  }
+  protected override render() {
+    const s = this.hass.states, list = running_now(this.hass, this.config.running); this.counting = list.some((r) => r.until);
+    return html`<div class=${list.length > 2 ? "tight" : ""}>${list.map((r) => {
+      const left = left_text(s[r.left ?? ""]) || until_text(s[r.until ?? ""]) || (r.press ? t("Stopp") : ""), armed = this.arm.is(this.key(r)), what = r.press || r.cancel ? t(", beenden") : "", done = done_percent(s, r);
+      return html`<button type="button" class=${r.alarm ? "alarm" : armed ? "armed" : ""} style="--c:var(--h-${r.color ?? "good"})" aria-label=${(left && !r.press ? t("{}, noch {}", r.name, left) : r.name) + what} ?disabled=${!(r.open || r.press || r.cancel)} @click=${() => this.tap(r)}>
+        <i style="inline-size:${done}%"></i>${icon(armed ? "lock-open-variant" : r.icon)}<span>${r.name}</span>${left ? html`<b>${left}</b>` : nothing}</button>`; })}</div>`;
+  }
+}
+customElements.define("hearth-strip", HearthStrip);

@@ -1,0 +1,48 @@
+import { css, html, nothing } from "lit";
+import { HearthElement, Pending, Swipe } from "../base/element.ts";
+import { shared } from "../base/style.ts";
+import { t } from "../base/text.ts";
+import { icon, state_icon } from "../base/icon.ts";
+import { type Config, type Room, color_of, degrees, is_active, is_damp, is_on, lost, percent, resolve_room, temperature_color } from "../base/ha.ts";
+
+/** Raumkachel: Lampe tippen schaltet, wischen dimmt, der Rest öffnet den Raum. Rechts, was gerade an ist. */
+export class HearthTile extends HearthElement {
+  static override properties = { room: { attribute: false }, config: { attribute: false } };
+  declare room: Room; declare config: Config;
+  private light?: string; private devices: string[] = [];
+  private swipe = new Swipe(); private pending = new Pending(this); private start = 0; private level = 0; private usable = false;
+  protected override watched() { const a = this.hass.areas[this.room.area]; return [this.light, a?.temperature_entity_id, a?.humidity_entity_id, ...this.devices, ...this.devices.map((id) => this.config.options[id]?.active)].filter((x): x is string => !!x); }
+  static override styles = [shared, css`
+    .room { position: relative; block-size: var(--h-row); border-radius: var(--h-r-card); background: var(--h-card); overflow: hidden; display: flex; align-items: center; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+    .fill { position: absolute; inset-block: 0; inset-inline-start: 0; background: color-mix(in srgb, var(--h-light) 20%, transparent); }
+    .lamp { position: relative; flex: none; inline-size: 44px; block-size: 44px; margin-inline-start: 6px; border-radius: var(--h-r-btn); background: var(--h-raised); display: grid; place-items: center; color: var(--h-soft); transition: scale var(--h-quick) ease-out; }
+    .lamp:active { scale: .95; }
+    .lamp[aria-pressed="true"] { color: var(--h-light); }
+    .lamp:disabled { background: none; opacity: .55; }
+    .go { position: relative; flex: 1; block-size: 100%; text-align: start; padding-inline: 9px 6px; display: grid; align-content: center; line-height: 1.25; }
+    .go b { font-weight: 500; font-size: var(--h-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .go small { font-size: var(--h-xs); color: var(--h-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .damp { color: var(--h-warn); }
+    .active { position: absolute; inset-inline-end: 8px; inset-block-end: 9px; inline-size: 37px; display: flex; flex-flow: row-reverse wrap-reverse; gap: 3px; pointer-events: none; }  /* zwei nebeneinander, von unten rechts aufgefüllt, so bleibt oben Platz für den Namen */
+    .active :is(ha-icon, ha-state-icon) { --mdc-icon-size: 17px; color: var(--c); }
+  `];
+  private down(e: PointerEvent, value: number, usable: boolean) { this.swipe.down(e); this.usable = usable; this.start = value; }
+  private move(e: PointerEvent) { const d = this.swipe.move(e); if (d !== undefined && this.usable) this.pending.drag(this.level = Math.round(Math.max(0, Math.min(100, this.start + d)))); }
+  private async up() {
+    if (!this.swipe.up() || !this.swipe.moved || !this.usable) return;
+    const v = this.level; this.pending.release(v);
+    if (!(await (v ? this.call(this.light!, "light.turn_on", { brightness_pct: v }) : this.call(this.light!, "light.turn_off")))) this.pending.clear();
+  }
+  protected override render() {
+    const h = this.hass, a = h.areas[this.room.area]; if (!a) return html`<div class="room"><span class="go"><b>${this.room.area}</b><small>${t("Bereich fehlt in HA")}</small></span></div>`;
+    const { light, devices } = resolve_room(h, this.room, this.config); this.light = light; this.devices = devices;
+    const l = light ? h.states[light] : undefined, temp = h.states[a.temperature_entity_id ?? ""], f = h.states[a.humidity_entity_id ?? ""], level = this.pending.show(is_on(l) ? Math.round((l!.attributes.brightness ?? 255) / 2.55) : 0);
+    return html`<div class="room" @pointerdown=${(e: PointerEvent) => this.down(e, level, !lost(l))} @pointermove=${this.move} @pointerup=${this.up} @pointercancel=${() => { this.swipe.up(); this.pending.clear(); }}>
+      <i class="fill" style="inline-size:${level}%"></i>
+      <button type="button" class="lamp" aria-pressed=${level > 0} aria-label=${t("Licht {}", a.name)} ?disabled=${lost(l)} @click=${() => !this.swipe.moved && this.call(light!, "light.toggle")}>${icon(this.room.icon ?? a.icon ?? "home")}</button>
+      <button type="button" class="go" @click=${() => !this.swipe.moved && this.open("room/" + this.room.area)}><b>${a.name}</b><small>${lost(temp) ? "–" : html`<span style="color:var(--h-${temperature_color(temp)})">${degrees(temp)}</span>`}${f ? html` <span class=${is_damp(this.room, f) ? "damp" : ""}>${percent(f)}</span>` : nothing}</small></button>
+      <span class="active">${devices.filter((id) => is_active(h, id, this.config.options[id])).slice(0, 4).map((id) => html`<span style="--c:var(--h-${color_of(id, this.config.options[id])})">${state_icon(h, h.states[id], this.config.options[id]?.icon)}</span>`)}</span>
+    </div>`;
+  }
+}
+customElements.define("hearth-tile", HearthTile);

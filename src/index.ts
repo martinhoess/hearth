@@ -1,0 +1,28 @@
+import "./blocks/slider.ts";
+import "./blocks/picks.ts";
+import "./blocks/chart.ts";
+import "./blocks/row.ts";
+import "./blocks/key.ts";
+import "./blocks/embed.ts";
+import "./views/room.ts";
+import "./views/device.ts";
+import "./views/tile.ts";
+import "./views/strip.ts";
+import "./views/agenda.ts";
+import "./views/here.ts";
+import "./views/cams.ts";
+import "./views/nav.ts";
+import "./views/energy.ts";
+import "./views/status.ts";
+import "./views/more.ts";
+import "./views/agent.ts";
+import "./views/list.ts";
+import "./views/map.ts";
+import "./views/cameras.ts";
+import "./page.ts";
+import { stats } from "./base/element.ts";
+
+declare const __VERSION__: string;
+const w = window as unknown as { customCards?: object[]; hearth?: object };
+w.hearth = { version: __VERSION__, stats };
+(w.customCards ??= []).push({ type: "hearth-page", name: "Hearth", description: "A whole phone dashboard in one card, built from your areas and labels.", documentationURL: "https://github.com/martinhoess/hearth" });
