@@ -1,0 +1,26 @@
+schema: spec-driven
+
+context: |
+  Language: German
+  All artifacts must be written in German (echte Umlaute ä/ö/ü/ß).
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Code identifiers are English; prefer snake_case where the language allows it.
+
+  Projekt: hearth, ein Kartensatz für Home Assistant (Lit, TypeScript, esbuild). fürs iPhone.
+  Grundsatz: DRY und KISS. Fertige HA-Karten nehmen, wo sie passen. Daten kommen aus Bereichen, Geräten und Labels von Home Assistant,
+  Hausdaten stehen nie im Repo, es soll öffentlich werden können. Origami (AGPL) ist nur Vorbild fürs Aussehen, kein Code daraus.
+
+rules:
+  specs:
+    - Jedes Szenario ist prüfbar und nennt seinen Beleg (Test oder Prüfschritt aus .claude/verify.md).
+  tasks:
+    - Jede Aufgabe nennt, womit sie belegt wird.
+
+operations:
+  apply:
+    guidance:
+      - Nach jedem abgeschlossenen Baustein Code-Review (Subagent ash bzw. mh-code-review), Findings beheben, dann committen.
+      - Fertig heißt, mother führt .claude/verify.md aus und meldet grün; ripley prüft danach, ob die Tests die geänderte Stelle messen.
+  archive:
+    guidance:
+      - Vor dem Archivieren muss mother auf .claude/verify.md grün gemeldet haben.
