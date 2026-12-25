@@ -35,19 +35,21 @@ export const EN: Record<string, string> = {
   "Alles erreichbar": "Everything online", "Updates": "Updates", "keine": "none",
 };
 
-let german = true, language = "de-DE", digits: string | undefined = "de-DE", grouped = true, cycle: "h12" | "h23" | undefined, known: Pick<Hass, "language" | "locale"> | undefined;
+let german = true, language = "de-DE", digits: string | undefined = "de-DE", grouped = true, cycle: "h12" | "h23" | undefined, fixed: string | undefined, known: Pick<Hass, "language" | "locale"> | undefined;
 /** Schreibweise der Zahlen, wie Home Assistant sie im Profil nennt. `system` nimmt die des Telefons. */
 const DIGITS: Record<string, string | undefined> = { comma_decimal: "en-US", decimal_comma: "de", space_comma: "fr", quote_decimal: "de-CH", none: "en-US", system: undefined };
+/** Sprache aus der Einstellung der Karte. Sie geht dem Profil vor, auch bei den Zahlen. */
+export function fix_language(l: string | undefined) { fixed = l; known = undefined; }
 /** Aus dem Profil in Home Assistant. */
 export function use_language(h: Hass) {
   if (known && known.language === h.language && known.locale === h.locale) return; known = { language: h.language, locale: h.locale };  // kommt bei jeder Zustandsänderung
-  const l = h.language ?? "de", time = h.locale?.time_format, form = h.locale?.number_format ?? "language"; german = /^de\b/.test(l);
+  const l = fixed ?? h.language ?? "de", time = h.locale?.time_format, form = (!fixed && h.locale?.number_format) || "language"; german = /^de\b/.test(l);
   language = l === "de" ? "de-DE" : l; digits = form in DIGITS ? DIGITS[form] : language; grouped = form !== "none";
   cycle = time === "system" ? (/^h1/.test(new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hourCycle ?? "") ? "h12" : "h23") : time === "12" ? "h12" : time === "24" ? "h23" : undefined;
 }
 /** Für Wörter: Reihenfolge und Datum. */
 export const locale = () => language;
-export const digits_of = (v: number, o?: Intl.NumberFormatOptions) => v.toLocaleString(digits, { useGrouping: grouped, ...o });
+export const digits_of = (v: number, o?: Intl.NumberFormatOptions) => v.toLocaleString(digits, { useGrouping: grouped ? undefined : false, ...o });
 /** Deutscher Text, je nach Sprache übersetzt. `{}` nimmt der Reihe nach die Werte auf. */
 export const t = (de: string, ...values: unknown[]) => { let i = 0; return (german ? de : EN[de] ?? de).replace(/\{\}/g, () => String(values[i++])); };
 export const clock = (d: Date) => d.toLocaleTimeString(language, { hour: german || cycle === "h23" ? "2-digit" : "numeric", minute: "2-digit", hourCycle: cycle });

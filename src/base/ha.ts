@@ -38,7 +38,7 @@ export interface Energy { now: { entity: string; name: string; icon: string; col
 export interface Group { title: string; rows: { name: string; icon: string; entities: string[]; note?: { name: string; entity: string } }[] }
 /** Verweis auf eine andere App oder Seite. */
 export interface Link { name: string; url: string; icon: string }
-export interface Config { rooms: Room[]; label: string; strip: string[]; options: Record<string, Option>;
+export interface Config { rooms: Room[]; /** statt der Sprache im Profil, „de“ oder „en“ */ language?: string; label: string; strip: string[]; options: Record<string, Option>;
   running: Running[]; calendars: Calendar[]; here?: Here; cameras: string[]; grid?: string; map?: Tracker[];
   energy?: Energy; system: Group[]; /** Gesprächsagent */ agent?: string; /** Liste hinter „Einkauf“, etwa todo.shopping */ shopping?: string; /** Kacheln unter „Mehr“ */ apps: Link[]; /** Knopf oben im Pop-up, je Seite */ links: Record<string, Link>; battery_label: string; important_label: string; expose_label: string }
 export const DEFAULTS: Omit<Config, "rooms"> = { label: "dashboard", strip: [], options: {}, running: [], calendars: [], cameras: [], system: [], apps: [], links: {}, battery_label: "battery", important_label: "important", expose_label: "expose" };

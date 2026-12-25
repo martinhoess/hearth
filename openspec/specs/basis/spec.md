@@ -59,7 +59,7 @@ Regelmäßige Arbeit SHALL ruhen, solange die Seite verdeckt ist, und an entfern
 - **THEN** läuft danach kein Wecker dieses Raums weiter (Beleg: `tools/browser.py`, „entfernte Elemente haben keinen Wecker“)
 
 ### Requirement: Sprache
-Die Texte der Karte SHALL bei deutscher Sprache im Profil von Home Assistant deutsch sein, sonst englisch. Zahlen, Wochentage und Uhrzeit SHALL dem Profil folgen. Namen aus der Einstellung und aus Home Assistant SHALL sie unverändert zeigen.
+Die Texte der Karte SHALL bei deutscher Sprache im Profil von Home Assistant deutsch sein, sonst englisch. Zahlen, Wochentage und Uhrzeit SHALL dem Profil folgen. Eine Sprache in der Einstellung der Karte SHALL dem Profil vorgehen. Namen aus der Einstellung und aus Home Assistant SHALL sie unverändert zeigen.
 
 #### Scenario: Profil auf Englisch
 - **WHEN** das Profil auf Englisch steht und jede Seite einmal geöffnet wird
@@ -68,6 +68,10 @@ Die Texte der Karte SHALL bei deutscher Sprache im Profil von Home Assistant deu
 #### Scenario: Neuer Text ohne Übersetzung
 - **WHEN** im Code ein deutscher Text ohne englisches Gegenstück steht
 - **THEN** schlägt der Test fehl (Beleg: `test/text.test.ts`, „jeder deutsche Text hat ein Gegenstück“)
+
+#### Scenario: Sprache festgelegt
+- **WHEN** die Karte `language: de` hat und das Profil auf Englisch steht
+- **THEN** sind Texte und Zahlen deutsch (Beleg: `test/text.test.ts`, „Sprache, Zahlen und Uhrzeit“)
 
 #### Scenario: Uhrzeit
 - **WHEN** das Profil 24 Stunden verlangt, die Sprache aber Englisch ist

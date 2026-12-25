@@ -145,7 +145,10 @@ async function english() {
   await sleep(50); page.hass = { ...page.hass, language: "en" }; await sleep(80); look();
   for (const path of ["page/week", "page/energy", "page/agent", "page/more", "page/shop", "page/map", "page/batteries", "page/system", "battery/sensor.remote_battery", "room/living", "room/office", "device/fan.living", "device/climate.living", "device/switch.pc", "device/switch.blanket", "camera/camera.door", "camera/camera.garage"]) { location.hash = path; await sleep(120); look(); }
   ok("Englisch ohne deutsche Reste: " + [...left], !left.size); ok("Englisch ist da", ["Shopping", "Top consumers", "Really replaced?", "Turn off in", "Everything online", "24 h ago"].filter((x) => !seen.has(x)).join() === "Really replaced?");
-  location.hash = ""; await sleep(350); page.hass = { ...page.hass, language: "de" }; await sleep(80); ok("zurück auf Deutsch", !!label("Einkauf"));
+  location.hash = ""; await sleep(350); page.setConfig({ ...config, language: "de" }); await sleep(80); ok("Sprache der Karte geht vor, auch im laufenden Betrieb", !!label("Einkauf") && text(all(".day")[0]).startsWith("Heute"));
+  page.setConfig(config); await sleep(80); const other: any = document.createElement("hearth-page"); other.setConfig({ ...config, language: "de" }); other.hass = page.hass; page.remove(); document.body.append(other); await sleep(80); const german = other.shadowRoot.querySelector("hearth-nav").shadowRoot.textContent.includes("Einkauf");
+  other.remove(); document.body.append(page); await sleep(80); page.hass = { ...page.hass, locale: {} }; await sleep(80); ok("zwei Ansichten, zwei Sprachen", german && !!label("Shopping"));
+  page.hass = { ...page.hass, language: "de" }; await sleep(80); ok("zurück auf Deutsch", !!label("Einkauf"));
 }
 /** Finger auf ein Element, in Prozent seiner Breite. */
 function finger(el: HTMLElement, type: string, x: number, y = 0.5) {

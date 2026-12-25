@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { EN, clock, digits_of, percent_text, short_day, t, use_language } from "../src/base/text.ts";
+import { EN, clock, digits_of, fix_language, percent_text, short_day, t, use_language } from "../src/base/text.ts";
 import { make_hass } from "./fixture.ts";
 import { degrees, group_of } from "../src/base/ha.ts";
 
@@ -20,6 +20,7 @@ test("Sprache, Zahlen und Uhrzeit folgen dem Profil", () => {
   speak("en", "24", "decimal_comma"); assert.equal(degrees(warm), "21,5°"); speak("de", undefined, "comma_decimal"); assert.equal(degrees(warm), "21.5°");
   speak("de", undefined, "none"); assert.equal(digits_of(1240.5), "1240.5"); speak("de"); assert.equal(digits_of(1240.5), "1.240,5");
   speak("en", "system"); assert.match(clock(late), new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hourCycle === "h12" ? /PM/ : /^21:05$/);
+  fix_language("de"); speak("en", undefined, "comma_decimal"); assert.equal(t("Einkauf"), "Einkauf"); assert.equal(clock(late), "21:05"); assert.equal(degrees(warm), "21,5°"); fix_language(undefined);
   speak("fr"); assert.equal(t("Einkauf"), "Shopping"); assert.equal(degrees(warm), "21,5°");
   speak("de", "12"); assert.match(clock(late), /9:05/);
   speak("de"); assert.equal(t("Einkauf"), "Einkauf"); assert.equal(clock(late), "21:05"); assert.equal(plain(percent_text(42)), "42 %"); assert.equal(short_day(late), "Di 16.");

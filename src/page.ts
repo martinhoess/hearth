@@ -3,7 +3,7 @@ import { keyed } from "lit/directives/keyed.js";
 import { HearthElement, Arm } from "./base/element.ts";
 import { load_font, shared, tokens } from "./base/style.ts";
 import { icon } from "./base/icon.ts";
-import { t } from "./base/text.ts";
+import { fix_language, t, use_language } from "./base/text.ts";
 import { next_stack } from "./base/route.ts";
 import { type Config, type Room, DEFAULTS, is_on, lost, name_of } from "./base/ha.ts";
 import { battery_name } from "./base/problems.ts";
@@ -25,14 +25,16 @@ export class HearthPage extends HearthElement {
   setConfig(c: Partial<Config>) {
     if (!Array.isArray(c.rooms) || !c.rooms.length) throw new Error("hearth-page: “rooms” is missing");
     this.config = { ...DEFAULTS, ...c, ...(c.energy ? { energy: { ...{ now: [], chart: [], sums: [] }, ...c.energy } } : {}), rooms: c.rooms.map((r: Room | string) => (typeof r === "string" ? { area: r } : r)) };
-    this.requestUpdate();
+    this.speak();
   }
+  /** Die Sprache gilt für alle Karten. HA hebt Ansichten auf und hängt sie wieder ein, dann zählt wieder die eigene Einstellung. */
+  private speak() { fix_language(this.config?.language); if (this.hass) use_language(this.hass); this.requestUpdate(); }
   getCardSize() { return 12; }
   private get device() { const p = this.stack.at(-1); return p?.startsWith("device/") ? p.slice(7) : undefined; }
   protected override watched() { return this.device ? [this.device] : []; }
 
   override connectedCallback() {
-    super.connectedCallback(); load_font();
+    super.connectedCallback(); load_font(); this.speak();
     for (const e of ROUTE_EVENTS) window.addEventListener(e, this.sync);
     window.addEventListener("keydown", this.key);
     this.addEventListener("keydown", this.held, true); this.addEventListener("hearth-open", this.push as EventListener); this.addEventListener("hearth-back", this.back); this.addEventListener("hearth-menu", this.menu);

@@ -25,7 +25,7 @@ export class HearthAgent extends HearthElement {
     const say = (who: Say["who"], text: string) => { chat.said.push({ who, text }); shown?.scroll_down(); }, silent = () => { if (!waiting) return; waiting = chat.busy = false; say("bot", t("Keine Antwort bekommen. Ein Befehl kann trotzdem ausgeführt sein.")); };
     let waiting = chat.busy = true; say("me", text);
     const late = window.setTimeout(silent, WAIT);
-    this.hass.callWS<Answer>({ type: "conversation/process", agent_id: agent, text, language: this.hass.language, ...(chat.id ? { conversation_id: chat.id } : {}) }).then((a) => {
+    this.hass.callWS<Answer>({ type: "conversation/process", agent_id: agent, text, language: this.config.language ?? this.hass.language, ...(chat.id ? { conversation_id: chat.id } : {}) }).then((a) => {
       if (waiting) waiting = chat.busy = false;  // kommt sie doch noch später, steht sie trotzdem da
       chat.id = a.conversation_id ?? chat.id; say("bot", a.response.speech?.plain?.speech || t("Fertig, ohne Antworttext."));
     }).catch(silent).finally(() => clearTimeout(late));

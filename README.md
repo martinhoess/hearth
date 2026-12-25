@@ -87,6 +87,7 @@ Only `rooms` is required.
 ### Rooms and devices
 
 ```yaml
+language: en                  # "en" or "de" instead of the language in your profile
 label: dashboard              # the label that puts an entity into its room
 strip: [Plug]                 # prefixes to drop from names: "Plug Lamp" becomes "Lamp"
 rooms:
