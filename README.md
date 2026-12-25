@@ -1,0 +1,213 @@
+# hearth
+
+A phone dashboard for Home Assistant in a single card. You tell it which rooms you have, and it builds the rest from the
+areas, devices and labels Home Assistant already knows.
+
+![Three phones: a room with temperature curve and devices, the home page, and the energy page](docs/hero.webp)
+
+One card draws the whole page: calendar, the room you are in, cameras, all rooms, whatever is running right now, and a
+bar at the bottom. Everything else opens in one sheet that slides up, and the sheet lives in the URL, so the back gesture
+works.
+
+- **Swipe a room tile to dim its light**, tap the icon to switch it, tap the rest to open the room.
+- **Two taps for things you would regret.** The first tap arms the button, the second one within four seconds switches.
+  You choose which devices need it. A plug you never configured always needs two taps to turn off, because there might be a fridge
+  behind it.
+- **What is running sits above the bar**, shortest time left first. A leak or fire alarm pushes everything else aside.
+- **It stays idle when nothing you can see changes.** 2,000 state changes from other entities cause 0 renders, and one
+  relevant change causes exactly one. The browser test checks both on every run.
+- **English and German**, following your Home Assistant profile, including its number and time format.
+
+It is dark only, made for a phone held upright, and has no visual editor.
+
+## Screenshots
+
+The house in these pictures is made up, and so are the drawn camera images.
+
+| Cameras and clips | A device | The week |
+|:---:|:---:|:---:|
+| ![Live camera with today's clips below](docs/camera.webp) | ![Fan with speed, mode, oscillation and timer](docs/fan.webp) | ![Events of the next seven days](docs/week.webp) |
+| **All devices, with search** | **Shopping list** | **Assistant** |
+| ![More page with batteries, system and every device by room](docs/more.webp) | ![To-do list with completed items](docs/shop.webp) | ![Conversation with a Home Assistant agent](docs/talk.webp) |
+| **An alarm takes over** | **Batteries** | **System** |
+| ![Home page with a water leak alarm above the bar](docs/alarm.webp) | ![Weak batteries first](docs/batteries.webp) | ![Offline devices, updates and temperatures](docs/system.webp) |
+
+## Installation
+
+There is no prebuilt download yet, so build it once with Node.js:
+
+```bash
+git clone https://github.com/martinhoess/hearth && cd hearth
+npm install && npm run build     # writes hearth.js and the font to dist/
+```
+
+1. Copy the files from `dist/` to `/config/www/hearth/`.
+2. Add `/local/hearth/hearth.js` as a dashboard resource of type *JavaScript module*.
+3. Install [kiosk-mode](https://github.com/NemesisRE/kiosk-mode). hearth fills the whole screen, and without it the header of
+   Home Assistant covers the calendar at the top.
+4. Create a new dashboard, open its raw configuration editor and paste this:
+
+```yaml
+kiosk_mode:
+  hide_header: true
+views:
+  - type: panel
+    cards:
+      - type: custom:hearth-page
+        rooms:
+          - living_room        # the ID of an area
+          - kitchen
+          - office
+```
+
+5. Give the light, switch, fan, climate and sensor entities you want to see the label `dashboard`. The label goes on the entity, not on the
+   device. They show up in the room of their area. Hidden entities stay hidden.
+
+The temperature and humidity of a room are the ones you picked in the settings of its area.
+
+With the header hidden, open *More* and tap *Home Assistant menu* at the end to reach the rest of Home Assistant. To edit the dashboard
+again, add `?disable_km` to its address.
+
+It runs on Home Assistant 2026.12, in the iPhone app and in Safari and Chrome. Power sensors have to report in W, energy sensors in kWh.
+
+### Works with
+
+All of these are optional. Without them the matching part simply does not appear.
+
+| Integration | What it adds |
+|---|---|
+| [Run Timer](https://github.com/martinhoess/run_timer) | turn off in 30 minutes, turn on in 2 hours, for every device that has an entry |
+| [Frigate](https://github.com/blakeblackshear/frigate-hass-integration) | clips, filters by person, vehicle, doorbell or motion, and a dot on cameras with alerts you have not seen |
+| [Battery Notes](https://github.com/andrew-codechimp/HA-Battery-Notes) | battery type, date of the last replacement, and a button to record a new one |
+
+## Configuration
+
+Only `rooms` is required.
+
+### Rooms and devices
+
+```yaml
+label: dashboard              # the label that puts an entity into its room
+strip: [Plug]                 # prefixes to drop from names: "Plug Lamp" becomes "Lamp"
+rooms:
+  - living_room
+  - area: office              # or name the light and devices yourself
+    light: light.office
+    devices: [switch.pc, fan.office]
+  - { area: garden, icon: tree, outdoor: true }     # high humidity is normal out here
+  - { area: attic, light: false }        # no light on the tile
+options:                      # per device, and also the order inside a room
+  switch.pc: { icon: desktop-tower-monitor, confirm: "off" }
+  fan.office: { labels: { Natural Wind: Natural } }
+  sensor.soil: { icon: flower, group: Plants, name: Ficus, low: 15 }
+  switch.washer: { active: binary_sensor.washer_running, short: Washer, confirm: "off" }
+  switch.time_clock:
+    confirm: "always"
+    verbs: [Clock in, Clock out]
+    workday: [calendar.holidays]
+    timer: { off: sensor.clock_next_stop, on: sensor.clock_next_start }
+```
+
+| Option | Meaning |
+|---|---|
+| `icon`, `color`, `name` | replace what Home Assistant says. Colors: `light`, `heat`, `cool`, `good`, `bad`, `warn`, `plum` |
+| `short` | name on the narrow buttons of the room box |
+| `group` | heading on the room page |
+| `labels` | names for the modes of a fan or thermostat |
+| `confirm` | `"off"`: two taps to turn off. `"always"`: two taps for every switch and every timer. A plug listed here without `confirm` turns off with one tap |
+| `active` | entity that says whether the appliance behind a plug is really running |
+| `verbs` | what a tap does, first for turning on, then for turning off |
+| `workday` | show the button Monday to Friday only, and not while one of these calendars is on |
+| `low` | readings below this turn yellow |
+| `timer` | Run Timer sensors, needed only when the switch has no device in Home Assistant |
+
+### Home page
+
+```yaml
+running:                      # at most three, shortest time left first
+  - { entity: binary_sensor.washer_running, name: Washer, icon: washing-machine, left: sensor.washer_left, progress: sensor.washer_progress, open: room/bathroom }
+  - { entity: sensor.printer, states: [running], name: 3D print, icon: printer-3d, left: sensor.printer_left, open: room/office }
+  - { entity: sensor.speaker_next_timer, until: sensor.speaker_next_timer, cancel: timer_list.speaker, name: Timer, icon: timer-outline }
+  - { entity: binary_sensor.speaker_ringing, press: button.speaker_stop, name: Timer, icon: timer-alert, color: warn }
+  - { entity: binary_sensor.leak, name: Water leak, icon: water-alert, alarm: true, open: room/bathroom }
+calendars:                    # most important first
+  - { entity: calendar.family, icon: calendar, color: plum }
+  - { entity: calendar.chores, icon: calendar-refresh, home: false }     # only in the week view
+here:                         # the room you are in
+  sensor: sensor.my_room      # its state is the ID of an area
+  away: not_home
+  keys: { office: [switch.pc, null, fan.office] }     # fixed places, null leaves one empty
+cameras: [camera.door, camera.yard]
+grid: sensor.grid_power       # positive: using grid power, negative: feeding in
+```
+
+| Key of `running` | Meaning |
+|---|---|
+| `states` | states that count as running. Without it, everything except `off`, `unknown` and `unavailable` does |
+| `left`, `until` | time left, or the moment it ends |
+| `progress` | percent. Without it the bar fills from start to end |
+| `open` | what a tap opens: `room/<area>`, `device/<entity>` or `page/<name>` |
+| `press` | a tap presses this button instead. A link to `…#press/button.speaker_stop` does the same, for example from a notification |
+| `cancel` | the second tap cancels the next timer of this `timer_list` |
+| `color` | as above. `warn` also moves the entry to the front |
+| `alarm` | hides everything else while it is on |
+
+Calendars take the same colors plus `soft`, and `trim` drops a suffix from their titles. Rooms without `keys` show their first four devices.
+
+### Pages
+
+```yaml
+energy:                       # top consumers come from the energy dashboard of Home Assistant
+  now: [{ entity: sensor.house_power, name: Home, icon: home-lightning-bolt, color: bad }]     # "above: 10" shows a value only above 10
+  chart: [sensor.house_power, sensor.solar_power]     # usage, then production
+  sums: [{ name: Usage, icon: home-lightning-bolt, color: bad, day: sensor.use_day, month: sensor.use_month, year: sensor.use_year }]     # "tomorrow" takes a forecast
+  solar: { name: Balcony, entity: sensor.balcony_power }     # a second system with its own curve, always 0 at night
+map:                          # the map card of Home Assistant with a 24 hour trail
+  - { entity: device_tracker.phone, name: Phone, icon: cellphone, color: cool }
+  - { entity: device_tracker.bike, name: Bike, icon: bike, color: good, off: true }     # hidden at first
+system:                       # several entities in one row become "33 to 39 °C"
+  - { title: Rack, rows: [{ name: Disks, icon: harddisk, entities: [sensor.disk_1, sensor.disk_2] }] }
+  - { title: UPS, rows: [{ name: Rack, icon: power-plug-battery, entities: [sensor.ups_runtime], note: { name: Load, entity: sensor.ups_load } }] }
+agent: conversation.home      # who answers on the assistant page
+shopping: todo.shopping       # the list, its count is on the bar
+apps: [{ name: Printer, icon: printer-3d, url: "app://" }]     # tiles on the More page
+links: { agent: { name: Sessions, icon: open-in-new, url: "https://example.org/" } }     # button at the top of a page or of "room/<area>"
+battery_label: battery        # label on battery sensors, those below 50% are listed right away
+important_label: important    # label on devices that should be reported when they go offline
+expose_label: expose          # label on entities that appear only on the More page
+```
+
+## Try it without Home Assistant
+
+```bash
+npm install && npm run build && npm run demo     # prints the path of a page you can open in any browser
+```
+
+This is the house from the screenshots. You can tap, swipe and dim everything in it.
+
+## Development
+
+| Folder | Content |
+|---|---|
+| `src/base` | colors and sizes, access to Home Assistant, translations, the base class that decides when to render |
+| `src/blocks` | row, button, slider, picker, chart, input, wrapper for other cards |
+| `src/views` | the parts of the home page and the pages in the sheet |
+| `demo` | the made-up house |
+| `openspec` | specifications, in German like the comments in the code |
+
+```bash
+npm run check && npm test          # types and pure functions
+python3 tools/browser.py           # about 180 checks of taps, swipes and rendering in headless Chrome
+python3 tools/browser.py demo      # renders the pictures in docs/ (needs Pillow)
+```
+
+Every card lists the entities it shows in `watched()` and renders only when one of them changes. A closed sheet is not in the
+DOM, and history is loaded when a page opens. To add a language, start with `src/base/text.ts`.
+
+## Credits
+
+The look follows [Origami](https://github.com/hazymorning/origami), and the idea of building pages from areas comes from
+[Elstar](https://github.com/Mrtnvw/elstar-dashboard). The code is written from scratch with [Lit](https://lit.dev). The font is
+[Rubik](https://github.com/googlefonts/rubik) (SIL Open Font License).
+
+License: [WTFPL](LICENSE)
