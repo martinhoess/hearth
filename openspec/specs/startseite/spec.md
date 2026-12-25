@@ -10,6 +10,10 @@ Was man auf einen Blick braucht: Laufendes, Termine, der aktuelle Raum, Kameras,
 ### Requirement: Laufbalken
 Die Startseite SHALL fest über der Leiste zeigen, was gerade läuft, auch beim Scrollen, und den Platz frei halten, wenn nichts läuft.
 
+#### Scenario: Andere App
+- **WHEN** ein Eintrag mit `url` läuft und angetippt wird
+- **THEN** öffnet sich diese Adresse außerhalb des Dashboards, etwa die App des Druckers (Beleg: `tools/browser.py`, „Druck öffnet die App“)
+
 #### Scenario: Nichts läuft
 - **WHEN** kein Eintrag läuft
 - **THEN** ist die Zeile leer und die Räume stehen an derselben Stelle wie sonst (Beleg: `tools/browser.py`, „Zeile leer, nichts springt“)
@@ -47,6 +51,10 @@ Die Startseite SHALL Termine von heute und morgen zeigen, höchstens zwei je Tag
 
 ### Requirement: Raumkasten
 Der Raumkasten SHALL den aktuellen Raum mit höchstens vier Knöpfen an festen Plätzen zeigen.
+
+#### Scenario: Messwert nur im Winter
+- **WHEN** ein Platz einen Sensor mit `months: [10, 3]` und `high` hat
+- **THEN** steht dort von Oktober bis Ende März sein Wert, ab `high` in seiner Farbe, sonst bleibt der Platz leer (Beleg: `test/home.test.ts`, „Monate“; `tools/browser.py`, „Messwert im Raumkasten“)
 
 #### Scenario: Raumwechsel
 - **WHEN** der Raumsensor wechselt

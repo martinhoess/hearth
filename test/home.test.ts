@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { config, make_hass } from "./fixture.ts";
-import { done_percent, flow_of, is_workday, key_shown, left_text, running_now, until_text } from "../src/base/home.ts";
+import { in_season, done_percent, flow_of, is_workday, key_shown, left_text, running_now, until_text } from "../src/base/home.ts";
 import { day_name, load_week, on_day, to_entry } from "../src/base/calendar.ts";
 
 const s = (state: string, unit?: string) => ({ entity_id: "x", state, attributes: { unit_of_measurement: unit } });
@@ -36,6 +36,10 @@ test("Arbeitstag: Wochenende und Kalender zählen, ein eingeschalteter Knopf ble
   assert.equal(is_workday(h, [], mon), true); assert.equal(is_workday(h, [], sun), false); assert.equal(is_workday(h, [], sat), false); assert.equal(key_shown(h, "switch.work", o, mon), true); assert.equal(key_shown(h, "switch.work", o, sun), false);
   h.states["calendar.holidays"] = { ...h.states["calendar.holidays"], state: "on" }; assert.equal(key_shown(h, "switch.work", o, mon), false);
   h.states["switch.work"] = { ...h.states["switch.work"], state: "on" }; assert.equal(key_shown(h, "switch.work", o, sun), true); assert.equal(key_shown(h, "switch.fehlt", undefined, mon), false); assert.equal(key_shown(h, "switch.pc", undefined, sun), true);
+});
+test("Monate, auch über Neujahr", () => {
+  const at = (m: number, d = 15) => new Date(2026, m - 1, d), winter: [number, number] = [10, 3];
+  assert.deepEqual([at(10, 1), at(12), at(1), at(3, 31), at(4, 1), at(7), at(9, 30)].map((d) => in_season(winter, d)), [true, true, true, true, false, false, false]); assert.deepEqual([at(4), at(5), at(8), at(9)].map((d) => in_season([5, 8], d)), [false, true, true, false]); assert.equal(in_season(undefined, at(7)), true);
 });
 test("Blitz: rot, grün, nahe null bleibt die Farbe", () => {
   assert.equal(flow_of(s("592"), "soft"), "bad"); assert.equal(flow_of(s("-330"), "bad"), "good"); assert.equal(flow_of(s("5"), "good"), "good"); assert.equal(flow_of(s("-5"), "bad"), "bad"); assert.equal(flow_of(s("unavailable"), "bad"), "soft"); assert.equal(flow_of(undefined, "bad"), "soft");

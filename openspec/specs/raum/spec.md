@@ -14,6 +14,10 @@ Ein Raum SHALL Name, Symbol, Temperatur und Feuchte aus dem Bereich und Licht un
 - **WHEN** ein Raum nur mit seinem Bereich eingestellt ist
 - **THEN** erscheinen das Licht und die Geräte mit dem Label, versteckte nicht (Beleg: `test/ha.test.ts`, „Raum baut sich aus dem Label“)
 
+#### Scenario: Kalter Raum
+- **WHEN** es unter 16 °C kalt ist
+- **THEN** sind Temperatur und Verlauf blau, über 24 °C orange, dazwischen hell (Beleg: `tools/browser.py`, „Kurve und Wert“)
+
 #### Scenario: Pflanzensensor
 - **WHEN** ein Sensor mit Prozentwert das Label trägt und unter seiner Grenze `low` liegt
 - **THEN** steht er auf der Raumseite unter seiner Gruppe mit Balken und Warnfarbe (Beleg: `tools/browser.py`, „Messwert auf der Raumseite“)

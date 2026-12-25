@@ -116,7 +116,8 @@ options:                      # per device, and also the order inside a room
 | `active` | entity that says whether the appliance behind a plug is really running |
 | `verbs` | what a tap does, first for turning on, then for turning off |
 | `workday` | show the button Monday to Friday only, and not while one of these calendars is on |
-| `low` | readings below this turn yellow |
+| `low`, `high` | readings below `low` turn yellow. In the room box, readings from `high` up light up in their color |
+| `months` | show it in the room box only from the first to the last month, `[10, 3]` is October to March |
 | `timer` | Run Timer sensors, needed only when the switch has no device in Home Assistant |
 
 ### Home page
@@ -145,12 +146,13 @@ grid: sensor.grid_power       # positive: using grid power, negative: feeding in
 | `left`, `until` | time left, or the moment it ends |
 | `progress` | percent. Without it the bar fills from start to end |
 | `open` | what a tap opens: `room/<area>`, `device/<entity>` or `page/<name>` |
+| `url` | a tap opens this address instead, for example another app |
 | `press` | a tap presses this button instead. A link to `…#press/button.speaker_stop` does the same, for example from a notification |
 | `cancel` | the second tap cancels the next timer of this `timer_list` |
 | `color` | as above. `warn` also moves the entry to the front |
 | `alarm` | hides everything else while it is on |
 
-Calendars take the same colors plus `soft`, and `trim` drops a suffix from their titles. Rooms without `keys` show their first four devices.
+Calendars take the same colors plus `soft`, and `trim` drops a suffix from their titles. A place in `keys` can also hold a sensor, a tap then shows its history. Rooms without `keys` show their first four devices.
 
 ### Pages
 

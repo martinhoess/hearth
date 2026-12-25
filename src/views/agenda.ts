@@ -22,7 +22,8 @@ export class HearthAgenda extends Dates {
   static override styles = [shared, css`
     button { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; block-size: var(--h-row); inline-size: 100%; text-align: start; }
     .day { display: flex; flex-direction: column; justify-content: center; gap: 1px; block-size: 100%; padding-inline: 11px; border-radius: var(--h-r-card); background: var(--h-card); }
-    small { font-size: var(--h-xs); line-height: 1.15; color: var(--h-soft); }
+    small { font-size: var(--h-xs); line-height: 1.15; color: var(--h-soft); margin-block-end: 2px; }
+    small:has(+ span:last-child) { margin-block-end: 5px; }  /* nur ein Termin: da ist Platz für mehr Luft */
     .day span { display: flex; align-items: center; gap: 6px; font-size: var(--h-s); line-height: 1.15; }
     ha-icon { --mdc-icon-size: 16px; color: var(--c); }
     b { font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -32,7 +32,11 @@ export function running_now(h: Hass, list: Running[], now = Date.now()): Running
 
 /** Montag bis Freitag, und keiner der Kalender (Urlaub, Feiertage) läuft. */
 export const is_workday = (h: Hass, off: string[], now = new Date()) => now.getDay() % 6 !== 0 && !off.some((id) => h.states[id]?.state === "on");
-export const key_shown = (h: Hass, id: string, o?: Option, now?: Date) => !!h.states[id] && (!o?.workday || is_on(h.states[id]) || is_workday(h, o.workday, now));
+/** `[10, 3]` heißt Oktober bis Ende März. */
+export function in_season(months?: [number, number], now = new Date()): boolean {
+  if (!months) return true; const [from, to] = months, m = now.getMonth() + 1; return from <= to ? m >= from && m <= to : m >= from || m <= to;
+}
+export const key_shown = (h: Hass, id: string, o?: Option, now?: Date) => !!h.states[id] && in_season(o?.months, now) && (!o?.workday || is_on(h.states[id]) || is_workday(h, o.workday, now));
 
 export type Flow = "bad" | "good" | "soft";
 /** Bezug rot, Einspeisung grün. Nahe null bleibt die Farbe stehen, dort pendelt ein geregelter Speicher ständig. */

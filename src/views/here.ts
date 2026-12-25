@@ -4,7 +4,7 @@ import { HearthElement } from "../base/element.ts";
 import { shared } from "../base/style.ts";
 import { t } from "../base/text.ts";
 import { icon } from "../base/icon.ts";
-import { type Config, degrees, percent, resolve_room } from "../base/ha.ts";
+import { type Config, degrees, domain, percent, resolve_room } from "../base/ha.ts";
 import { key_shown } from "../base/home.ts";
 import "../blocks/key.ts";
 
@@ -29,7 +29,7 @@ export class HearthHere extends HearthElement {
     this.used = [here.sensor, a?.temperature_entity_id, a?.humidity_entity_id, ...keys.flatMap((id) => (id && c.options[id]?.workday ? [id, ...c.options[id].workday!] : []))].filter((x): x is string => !!x);
     return html`<section><button type="button" class="head" ?disabled=${away && !c.map} @click=${() => this.open(away ? "page/map" : "room/" + at)}>${icon(away ? "map-marker" : room?.icon ?? a?.icon ?? "home")}<b>${away ? t("Unterwegs") : a?.name ?? at}</b>
         <small>${away ? "" : [degrees(temp), percent(f)].filter(Boolean).join(" · ")}</small>${icon("chevron-right")}</button>
-      <div class="keys">${repeat(keys, (id, i) => id ?? i, (id) => (id && key_shown(h, id, c.options[id]) ? html`<hearth-key data-hass .entity=${id} .config=${c}></hearth-key>` : html`<span></span>`))}</div></section>`;
+      <div class="keys">${repeat(keys, (id, i) => id ?? i, (id) => (id && key_shown(h, id, c.options[id]) ? domain(id) === "sensor" ? html`<hearth-reading data-hass .entity=${id} .config=${c}></hearth-reading>` : html`<hearth-key data-hass .entity=${id} .config=${c}></hearth-key>` : html`<span></span>`))}</div></section>`;
   }
 }
 customElements.define("hearth-here", HearthHere);

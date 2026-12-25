@@ -18,13 +18,13 @@ export interface Hass {
  * Abweichungen je Gerät, die HA nicht kennt. `confirm`: zweiter Tipp beim Ausschalten („off“) oder immer („always“). `active`: Entität, die sagt, ob es
  * wirklich läuft, etwa bei einer Waschmaschine an der Steckdose. `short`: Name auf dem schmalen Knopf. `verbs`: was ein Tipp tut, erst fürs Einschalten,
  * dann fürs Ausschalten („Einbuchen“, „Ausbuchen“). `timer`: Sensoren von run_timer, wenn das Gerät in HA kein eigenes Gerät hat. `workday`: Knopf nur Montag bis Freitag, solange keiner dieser Kalender läuft.
- * `low`: Messwert, unter dem ein Sensor auffällt.
+ * `low`: Messwert, unter dem ein Sensor auffällt. `high`: ab da leuchtet er im Raumkasten. `months`: erster und letzter Monat, in dem ihn der Raumkasten zeigt, auch über Neujahr.
  */
-export interface Option { active?: string; icon?: string; color?: Color; name?: string; short?: string; group?: string; confirm?: "off" | "always"; labels?: Record<string, string>; verbs?: [string, string]; workday?: string[]; timer?: Timer; low?: number }
+export interface Option { active?: string; icon?: string; color?: Color; name?: string; short?: string; group?: string; confirm?: "off" | "always"; labels?: Record<string, string>; verbs?: [string, string]; workday?: string[]; timer?: Timer; low?: number; high?: number; months?: [number, number] }
 export type Color = "light" | "heat" | "cool" | "good" | "bad" | "warn" | "plum";
 export interface Room { area: string; icon?: string; light?: string | false; devices?: string[]; /** draußen ist hohe Feuchte kein Warnzeichen */ outdoor?: boolean }
-/** Eintrag im Laufbalken. Läuft, wenn die Entität an ist oder in `states` steht. `left`: Restzeit, `until`: Zeitpunkt, `progress`: Prozent, `open`: Pop-up. Statt es zu öffnen, drückt ein Tipp mit `press` diese Taste, mit `cancel` bricht der zweite Tipp den nächsten Timer dieser timer_list ab; ist sie leer, läuft nichts. */
-export interface Running { entity: string; name: string; icon: string; color?: Color; states?: string[]; left?: string; until?: string; progress?: string; open?: string; press?: string; cancel?: string; alarm?: boolean }
+/** Eintrag im Laufbalken. Läuft, wenn die Entität an ist oder in `states` steht. `left`: Restzeit, `until`: Zeitpunkt, `progress`: Prozent, `open`: Pop-up. `url`: öffnet stattdessen eine andere App oder Seite. Statt etwas zu öffnen, drückt ein Tipp mit `press` diese Taste, mit `cancel` bricht der zweite Tipp den nächsten Timer dieser timer_list ab; ist sie leer, läuft nichts. */
+export interface Running { entity: string; name: string; icon: string; color?: Color; states?: string[]; left?: string; until?: string; progress?: string; open?: string; url?: string; press?: string; cancel?: string; alarm?: boolean }
 /** Kalender, der wichtigste zuerst. `home: false` steht nur in der Woche, `trim` fällt am Ende des Titels weg. */
 export interface Calendar { entity: string; icon: string; color?: Color | "soft"; home?: boolean; trim?: string }
 /** Der Raum, in dem man ist. `keys`: feste Plätze je Zustand des Sensors, `null` lässt einen frei; ohne sie stehen die ersten vier Geräte da. `away`: Zustand für unterwegs. */

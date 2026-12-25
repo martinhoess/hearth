@@ -42,7 +42,7 @@ page = build("demo/demo.ts", "demo") if demo else build("test/browser.ts", "test
 chrome = f"{shlex.quote(CHROME)} --headless=new --user-data-dir={WORK}/prof --hide-scrollbars --allow-file-access-from-files "; bad = False
 if demo:  # die Karte liest die Ränder des Telefons aus denselben Variablen, die auch die App von Home Assistant setzt
     from PIL import Image
-    put("t.html", page.replace("body{margin:0", ":root{--safe-area-inset-top:58px;--safe-area-inset-bottom:34px}body{margin:0")); put("frame.html", (ROOT / "demo/frame.html").read_text()); (ROOT / "docs").mkdir(exist_ok=True)
+    put("t.html", page.replace("body{margin:0", ":root{--safe-area-inset-top:58px;--safe-area-inset-bottom:34px}hearth-page{--h-move:0s;--h-quick:0s}body{margin:0")); put("frame.html", (ROOT / "demo/frame.html").read_text()); (ROOT / "docs").mkdir(exist_ok=True)
     for n in names[1:] or DOCS:
         count = DOCS[n].count(",") + 1; run(f'{chrome} --window-size={max(500, 52 + count * 415 + (count - 1) * 44)},930 --default-background-color=00000000 --force-device-scale-factor=2 --virtual-time-budget=9000 --screenshot={WORK}/{n}.png "file://{WORK}/frame.html?{DOCS[n]}" >/dev/null 2>&1')
         image = Image.open(io.BytesIO(get(f"{n}.png"))); image.crop(image.getbbox()).save(ROOT / f"docs/{n}.webp", quality=88, method=6)
