@@ -111,6 +111,11 @@ export function plan_of(h: Hass, t: Timer | undefined, now = Date.now()): { what
   return undefined;
 }
 
+/** Schalter mit eigener Laufzeit nennen ihr Ende selbst, etwa confirm_switch. */
+export function ends_of(s: State | undefined, now = Date.now()): { what: "off"; at: Date } | undefined {
+  const end = Date.parse(s?.attributes.ends_at ?? ""); return is_on(s) && end > now ? { what: "off", at: new Date(end) } : undefined;
+}
+
 /** Zahl einer Entität, sonst nichts. */
 export const value_of = (s?: State) => (lost(s) || s!.state.trim() === "" || isNaN(+s!.state) ? undefined : +s!.state);
 export { clock } from "./text.ts";

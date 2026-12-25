@@ -1,5 +1,5 @@
 import { HearthElement, Arm, Hold } from "../base/element.ts";
-import { type Config, type Timer, domain, is_on, name_of, timer_of } from "../base/ha.ts";
+import { type Config, type Timer, domain, ends_of, is_on, name_of, plan_of, timer_of } from "../base/ha.ts";
 
 export const has_controls = (id: string) => ["fan", "climate"].includes(domain(id));
 /** Muss dieser Tipp bestätigt werden? Eine Steckdose ohne Eintrag in `options` kennt niemand, dahinter kann ein Kühlschrank hängen: aus nur mit zwei Tipps. */
@@ -19,6 +19,8 @@ export abstract class HearthSwitch extends HearthElement {
   protected get option() { return this.config.options[this.entity]; }
   protected get state() { return this.hass.states[this.entity]; }
   protected get on() { return is_on(this.state); }
+  /** Nächste Schaltung, aus run_timer oder vom Schalter selbst. */
+  protected get plan() { return plan_of(this.hass, this.timer) ?? ends_of(this.state); }
   protected get label() { return name_of(this.hass, this.entity, this.config); }
   protected get armed() { return this.arm.is(what_of(this.entity, this.on)); }
   /** Gibt es eine Geräteseite? */

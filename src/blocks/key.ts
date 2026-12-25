@@ -3,7 +3,7 @@ import { shared } from "../base/style.ts";
 import { percent_text, t } from "../base/text.ts";
 import { icon, state_icon } from "../base/icon.ts";
 import { HearthElement } from "../base/element.ts";
-import { type Config, color_of, is_active, lost, name_of, number, plan_of, value_of } from "../base/ha.ts";
+import { type Config, color_of, is_active, lost, name_of, number, value_of } from "../base/ha.ts";
 import { HearthSwitch } from "./switch.ts";
 
 const key_css = css`
@@ -26,7 +26,7 @@ export class HearthKey extends HearthSwitch {
     const color = armed || o?.verbs ? (on ? "bad" : "good") : on && !is_active(h, id, o) ? "ink" : color_of(id, o);  // Steckdose an, Gerät steht: hell statt farbig
     return html`<button type="button" class=${armed ? "armed" : o?.verbs ? "tint" : ""} style="--c:var(--h-${color})" aria-pressed=${on} aria-label=${armed ? t("{}, zum Bestätigen noch einmal tippen", name) : name} ?disabled=${lost(s)}
         @pointerdown=${this.down} @pointermove=${this.move} @pointerup=${this.up} @pointercancel=${this.up} @contextmenu=${this.menu} @click=${this.press}>
-      ${armed ? icon("lock-open-variant") : state_icon(h, s, o?.icon)}<span class="name">${name}</span>${plan_of(h, this.timer) ? html`<span class="plan">${icon("timer-outline")}</span>` : nothing}</button>`;
+      ${armed ? icon("lock-open-variant") : state_icon(h, s, o?.icon)}<span class="name">${name}</span>${this.plan ? html`<span class="plan">${icon("timer-outline")}</span>` : nothing}</button>`;
   }
 }
 /** Messwert auf einem Platz im Raumkasten, etwa der Ofen. Antippen zeigt den Verlauf in Home Assistant. */

@@ -2,7 +2,7 @@ import { css, html, nothing } from "lit";
 import { shared } from "../base/style.ts";
 import { t } from "../base/text.ts";
 import { state_icon, icon } from "../base/icon.ts";
-import { clock, color_of, is_active, lost, plan_of } from "../base/ha.ts";
+import { clock, color_of, is_active, lost } from "../base/ha.ts";
 import { HearthSwitch, has_controls } from "./switch.ts";
 
 /** Eine Gerätezeile: Symbol, Name, nächste Schaltung, Geräteseite, Schalter. */
@@ -26,7 +26,7 @@ export class HearthRow extends HearthSwitch {
     .switch:disabled { opacity: .4; }
   `];
   protected override render() {
-    const h = this.hass, id = this.entity, s = this.state, on = this.on, o = this.option, name = this.label, armed = this.armed, plan = plan_of(h, this.timer);
+    const h = this.hass, id = this.entity, s = this.state, on = this.on, o = this.option, name = this.label, armed = this.armed, plan = this.plan;
     return html`<div class="row ${on ? "on" : ""}" style="--c:var(--h-${color_of(id, o)})" @pointerdown=${this.down} @pointermove=${this.move} @pointerup=${this.up} @pointercancel=${this.up} @contextmenu=${this.menu}>
       ${armed ? icon("lock-open-variant") : state_icon(h, s, o?.icon)}
       <span class="name">${name}${armed ? html`<small>${t("zum Bestätigen noch einmal tippen")}</small>` : lost(s) ? html`<small>${t("nicht erreichbar")}</small>` : plan ? html`<small>${plan.what === "off" ? t("aus um {}", clock(plan.at)) : t("an um {}", clock(plan.at))}</small>` : o?.active && is_active(h, id, o) ? html`<small>${t("läuft")}</small>` : nothing}</span>

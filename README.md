@@ -74,6 +74,7 @@ All of these are optional. Without them the matching part simply does not appear
 | Integration | What it adds |
 |---|---|
 | [Run Timer](https://github.com/martinhoess/run_timer) | turn off in 30 minutes, turn on in 2 hours, for every device that has an entry |
+| [Confirm Switch](https://github.com/martinhoess/confirm_switch) | shows when a switch with a run time turns itself off |
 | [Frigate](https://github.com/blakeblackshear/frigate-hass-integration) | clips, filters by person, vehicle, doorbell or motion, and a dot on cameras with alerts you have not seen |
 | [Battery Notes](https://github.com/andrew-codechimp/HA-Battery-Notes) | battery type, date of the last replacement, and a button to record a new one |
 
@@ -155,6 +156,8 @@ grid: sensor.grid_power       # positive: using grid power, negative: feeding in
 Calendars take the same colors plus `soft`, and `trim` drops a suffix from their titles. A place in `keys` can also hold a sensor, a tap then shows its history. Rooms without `keys` show their first four devices.
 
 ### Pages
+
+Every curve covers the last 24 hours.
 
 ```yaml
 energy:                       # top consumers come from the energy dashboard of Home Assistant

@@ -25,6 +25,10 @@ Ein Raum SHALL Name, Symbol, Temperatur und Feuchte aus dem Bereich und Licht un
 ### Requirement: Geräteseite nach Fähigkeit
 Die Geräteseite SHALL nur Bedienelemente zeigen, die das Gerät meldet, und den Timer nur bei einem Eintrag von run_timer.
 
+#### Scenario: Schalter mit eigener Laufzeit
+- **WHEN** ein eingeschalteter Schalter sein Ende im Attribut `ends_at` nennt
+- **THEN** steht unter seinem Namen „aus um …“ (Beleg: `tools/browser.py`, „Schalter nennt sein Ende selbst“)
+
 #### Scenario: Ventilator ohne Stufen
 - **WHEN** ein Ventilator nur an und aus kann
 - **THEN** zeigt die Seite weder Regler noch Prozentwert (Beleg: `tools/browser.py`, „Ventilator ohne Stufen“)

@@ -1,14 +1,12 @@
 /** Demo mit erfundenem Haus. `#shot=<Name>` stellt eine Seite für ein Bildschirmfoto her, ohne Namen lässt sie sich einfach bedienen. */
 import "../test/icons.ts";
 import "../src/index.ts";
+import { set_clock } from "../test/clock.ts";
 import { TALK, demo_config, make_house } from "./house.ts";
 import { scene } from "./scenes.ts";
 
-const wanted = new URLSearchParams(location.search).get("shot"), Real = Date;
-if (wanted) {  // immer derselbe Donnerstag, sonst sähe jedes Foto anders aus
-  const shift = +new Real(2026, 5, 18, 17, 42) - Real.now();
-  (window as any).Date = class extends Real { constructor(...a: any[]) { super(...((a.length ? a : [Real.now() + shift]) as [number])); } static override now() { return Real.now() + shift; } };
-}
+const wanted = new URLSearchParams(location.search).get("shot");
+if (wanted) set_clock(new Date(2026, 5, 18, 17, 42));
 /** Ersatz für die Karten von Home Assistant: das Livebild als Zeichnung, die Karte als Hinweis. */
 (window as any).loadCardHelpers = async () => ({ createCardElement: (first: any) => {
   const el: any = document.createElement("div"); el.style.cssText = "block-size:100%;display:grid;place-items:center;background:center/cover #262320;border-radius:14px";

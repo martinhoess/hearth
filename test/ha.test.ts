@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { config, make_hass } from "./fixture.ts";
-import { temperature_color, degrees, group_of, is_active, is_damp, name_of, plan_of, resolve_room, timer_of } from "../src/base/ha.ts";
+import { ends_of, temperature_color, degrees, group_of, is_active, is_damp, name_of, plan_of, resolve_room, timer_of } from "../src/base/ha.ts";
 import { dark_zero, downsample, line_path } from "../src/base/chart.ts";
 import { next_stack } from "../src/base/route.ts";
 
@@ -35,6 +35,11 @@ test("Timer hängt am selben Gerät, Vergangenes zählt nicht", () => {
 test("Farbe der Temperatur, auch in Fahrenheit", () => {
   const s = (state: string, unit_of_measurement: string) => ({ entity_id: "x", state, attributes: { unit_of_measurement } });
   assert.deepEqual([s("70", "°F"), s("80", "°F"), s("50", "°F"), s("20", "°C"), s("25", "°C")].map(temperature_color), ["ink", "heat", "cool", "ink", "heat"]);
+});
+test("Schalter mit eigenem Ende", () => {
+  const now = Date.parse("2026-01-12T10:00:00Z"), s = (state: string, ends_at: unknown) => ({ entity_id: "switch.pause", state, attributes: { ends_at } });
+  assert.deepEqual(ends_of(s("on", "2026-01-12T11:30:00+00:00"), now), { what: "off", at: new Date("2026-01-12T11:30:00Z") });
+  for (const x of [s("off", "2026-01-12T11:30:00+00:00"), s("on", "2026-01-12T09:00:00+00:00"), s("on", null), s("on", undefined), undefined]) assert.equal(ends_of(x, now), undefined);
 });
 test("Unbekannte Werte ergeben keinen Text statt NaN", () => {
   assert.equal(degrees({ entity_id: "x", state: "unavailable", attributes: {} }), ""); assert.equal(degrees({ entity_id: "x", state: "7.8", attributes: {} }), "7,8°");

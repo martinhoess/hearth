@@ -15,7 +15,7 @@ export const EN: Record<string, string> = {
   "Termin": "Event", "frei": "nothing planned", "Termine der Woche": "This week's events", "Termine werden geladen …": "Loading events …", "Kein Kalender antwortet.": "No calendar is responding.", "In den nächsten sieben Tagen steht nichts an.": "Nothing planned for the next seven days.",
   // Räume und Geräte
   "Klima": "Climate", "Werte": "Readings", "Geräte": "Devices", "Ganzes Haus": "Whole home", "Unterwegs": "Away", "Licht {}": "{} light", "Bereich fehlt in HA": "area not found in HA", "Den Bereich „{}“ gibt es in Home Assistant nicht.": "There is no area “{}” in Home Assistant.",
-  "Helligkeit, ganz links ist aus": "Brightness, far left is off", "Verlauf der letzten 24 Stunden": "Last 24 hours", "vor 24 h": "24 h ago", "jetzt": "now", "höchstens {}": "max {}", "Kein Verlauf": "No history",
+  "Helligkeit, ganz links ist aus": "Brightness, far left is off", "Verlauf der letzten 24 Stunden": "Last 24 hours", "höchstens {}": "max {}", "Kein Verlauf": "No history",
   "{} einstellen": "{} settings", "aus um {}": "off at {}", "an um {}": "on at {}", "Gerade nicht erreichbar": "Unavailable right now", "Nach links": "Turn left", "Nach rechts": "Turn right", "Schwenken": "Oscillate", "Stärke": "Speed", "Schwenkwinkel": "Oscillation angle",
   "Solltemperatur": "Target temperature", "im Raum {}": "{} in the room", "wirklich?": "sure?", "Geht aus um {}": "Turns off at {}", "Geht an um {}": "Turns on at {}", "{} um {}": "{} at {}", "Timer löschen": "Clear timer", "{} in": "{} in", "Jetzt an, aus nach": "On now, off after",
   // Laufbalken
