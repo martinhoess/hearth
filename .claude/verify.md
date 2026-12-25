@@ -23,8 +23,10 @@ erfundene Haus aus `demo/`, nie ein echtes.
 
 ## Deploy (liest `jones`, führt niemand automatisch aus)
 
-Dieses Repo liefert nur `dist/`. Welches Haus es bekommt, steht im Repo mit den Hausdaten, dort auch der Aufruf und die Prüfsumme.
-Beleg: Die ausgelieferte `/local/hearth/hearth.js` hat dieselbe SHA-256 wie `dist/hearth.js`. Ein Neustart von Home Assistant ist nicht nötig.
+Ausgerollt wird nur über ein Release (unten) und das Update im Marketplace von Home Assistant, dort als eigenes Repository vom Typ „Dashboard“. Danach das Dashboard neu
+laden, ein Neustart ist nicht nötig. Nie zusätzlich von Hand nach `/config/www/` legen, sonst lädt die Karte doppelt.
+Beleg: Unter den Ressourcen steht genau eine Zeile `/local/community/hearth/hearth.js?v=…-v<Version>`, und die Datei dahinter hat dieselbe SHA-256 wie der Anhang des Releases.
+Die Einstellungen eines Hauses stehen in dessen Repo.
 
 ## Release
 
