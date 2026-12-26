@@ -1,7 +1,7 @@
 import { css, html, nothing } from "lit";
 import { Arm, Every, HearthElement } from "../base/element.ts";
 import { shared } from "../base/style.ts";
-import { clock, t } from "../base/text.ts";
+import { clock, percent_sign, t } from "../base/text.ts";
 import { icon } from "../base/icon.ts";
 import { type Config, type Hass, lost, number } from "../base/ha.ts";
 import { left_text } from "../base/home.ts";
@@ -14,7 +14,9 @@ import "../blocks/row.ts";
 import { can_draw } from "../blocks/solid.ts";
 
 const BUSY = ["running", "pause", "prepare", "slicing", "init"], AGAIN = 60e3, LOOK_FOR = 15e3;
-const SPEEDS: Record<string, string> = { silent: "Leise", standard: "Standard", sport: "Sport", ludicrous: "Rasant" }, DAMP = ["", "trocken", "eher trocken", "mittel", "eher feucht", "feucht"];
+const SPEEDS: Record<string, string> = { silent: "Leise", standard: "Standard", sport: "Sport", ludicrous: "Rasant" };
+/** Stufe des Fühlers im AMS: Zustand, ungefähre Feuchte in Prozent, was zu tun ist. */
+const DAMP: Record<number, [string, string, string?]> = { 1: ["sehr trocken", "< 30"], 2: ["trocken", "30–39"], 3: ["mäßig feucht", "40–48", "Trockenmittel bald trocknen oder tauschen"], 4: ["feucht", "49–56", "Trockenmittel trocknen oder tauschen"], 5: ["sehr feucht", "> 56", "Trockenmittel sofort tauschen, Filament trocknen"] };
 /** Druckseite: das wachsende Teil groß, die Kamera klein daneben, ein Klick tauscht beide. Darunter Bedienung, Werte und Filament. Ohne Druckdatei ist die Kamera groß. */
 export class HearthPrinter extends HearthElement {
   static override properties = { config: { attribute: false }, shape: { state: true }, swapped: { state: true }, look: { state: true } };
@@ -46,13 +48,14 @@ export class HearthPrinter extends HearthElement {
     input::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; inline-size: 18px; block-size: 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 45%, transparent); } input::-moz-range-thumb { inline-size: 18px; block-size: 18px; border: 0; border-radius: 50%; background: #fff; }
     .bar > button { display: flex; align-items: center; justify-content: center; gap: 9px; min-block-size: 52px; padding-inline: 20px; border-radius: 26px; background: var(--h-card); font-size: var(--h-s); } .bar > button:hover { background: var(--h-raised); } .bar > button.on { color: var(--h-light); } .bar > button.armed { background: color-mix(in srgb, var(--h-bad) 45%, var(--h-card)); } .bar ha-icon { --mdc-icon-size: 20px; }
     .readings { gap: 12px; } .readings div { gap: 14px; padding: 14px 18px; }
-    .feed { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; } .ams { background: var(--h-card); border-radius: 18px; padding: 14px 14px 12px; } .ams header { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 12px; } .ams header b { font-weight: 500; font-size: var(--h-s); } .ams header small { display: flex; align-items: center; gap: 4px; font-size: var(--h-xs); color: var(--h-soft); } .ams header ha-icon { --mdc-icon-size: 16px; color: var(--h-cool); } .ams header .wet ha-icon { color: var(--h-warn); }
+    .feed { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; } .ams { background: var(--h-card); border-radius: 18px; padding: 14px 14px 12px; } .ams header { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 12px; } .ams header b { font-weight: 500; font-size: var(--h-s); } .ams header small { display: flex; align-items: center; gap: 4px; font-size: var(--h-xs); color: var(--h-soft); } .ams header ha-icon { --mdc-icon-size: 16px; color: var(--h-cool); } .ams header .wet ha-icon { color: var(--h-warn); } .ams header .soaked ha-icon { color: var(--h-heat); }
     .ams > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .spool { display: grid; justify-items: center; gap: 6px; } .spool svg { inline-size: min(100%, 54px); } .rim { fill: #191714; stroke: var(--h-high); stroke-width: 1.5; } .fil { fill: none; stroke: var(--f); stroke-width: 11; } .hub { fill: #191714; stroke: rgb(255 255 255 / .14); }
     .spool small { font-size: .75rem; color: var(--h-soft); line-height: 1.2; min-block-size: 1.2em; } .spool.on .rim { stroke: var(--f); stroke-width: 2.5; } .spool.on small { color: var(--h-ink); font-weight: 500; } .off .rim { fill: none; stroke-dasharray: 4 4; } .ams.off header small { color: var(--h-warn); }
   `];
   private ams(a: Ams | undefined, n: number) {
     const spools = a?.spools.length ? a.spools : Array(4).fill({ type: "", active: false }) as Ams["spools"];
-    return html`<section class="ams ${a ? "" : "off"}"><header><b>AMS ${n}</b><small class=${(a?.damp ?? 0) > 3 ? "wet" : ""}>${!a ? t("nicht erkannt") : a.damp ? html`${icon("water-percent")}${t(DAMP[a.damp] ?? "")}` : nothing}</small></header>
+    const level = a?.damp ?? 0, d = DAMP[level];
+    return html`<section class="ams ${a ? "" : "off"}"><header><b>AMS ${n}</b><small class=${level > 3 ? "soaked" : level > 2 ? "wet" : ""} title=${d?.[2] ? t(d[2]) : nothing}>${!a ? t("nicht erkannt") : d ? html`${icon("water-percent")}${t(d[0])}, ${d[1]}${percent_sign()}` : nothing}</small></header>
       <div>${spools.map((s) => html`<span class="spool ${s.active && this.busy ? "on" : ""}" style="--f:${s.color ?? "transparent"}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" class="rim"/><circle cx="24" cy="24" r="14.5" class="fil"/><circle cx="24" cy="24" r="6" class="hub"/></svg><small>${s.type}</small></span>`)}</div></section>`;
   }
   protected override render() {

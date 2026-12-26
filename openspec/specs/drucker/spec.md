@@ -17,6 +17,10 @@ Die Druckseite SHALL aus einer einzigen Entität des Druckers alle übrigen find
 - **WHEN** drei AMS eingestellt sind und Home Assistant nur Nummer 1 und 3 kennt
 - **THEN** steht bei Nummer 2 „nicht erkannt“ (Beleg: `tools/browser.py`, „AMS fehlt“)
 
+#### Scenario: Feuchtes AMS
+- **WHEN** ein AMS Stufe 4 von 5 meldet
+- **THEN** steht dort „feucht“ mit dem ungefähren Bereich in Prozent, das Zeichen ist orange (Beleg: `tools/browser.py`, „AMS fehlt“)
+
 #### Scenario: Abbrechen
 - **WHEN** „Abbrechen“ einmal angeklickt wird
 - **THEN** wird es nur scharf, erst der zweite Klick bricht ab (Beleg: `tools/browser.py`, „Abbrechen: erst scharf“)

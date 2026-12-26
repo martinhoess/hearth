@@ -32,7 +32,7 @@ export const EN: Record<string, string> = {
   "Auf der Karte zeigen": "Show on the map", "Gerät oder Raum suchen": "Search devices or rooms", "Suchen": "Search", "Kein Gerät gefunden.": "No device found.", "Kein Gerät trägt das Label „{}“.": "No device has the label “{}”.", "Menü von Home Assistant": "Home Assistant menu",
   // Desktop
   "Haus": "Home", "3D-Druck": "3D print", "3D-Drucker": "3D printer", "Für den Drucker fehlt „printer“ in der Einstellung der Karte.": "The printer needs “printer” in the card configuration.",
-  "Leise": "Silent", "Standard": "Standard", "Sport": "Sport", "Rasant": "Ludicrous", "trocken": "dry", "eher trocken": "fairly dry", "mittel": "medium", "eher feucht": "fairly damp", "feucht": "damp", "nicht erkannt": "not detected", "Düse": "Nozzle", "Bett": "Bed", "Druckraum": "Chamber", "Licht im Drucker": "Printer light", "Fortsetzen": "Resume", "Abbrechen": "Stop",
+  "Leise": "Silent", "Standard": "Standard", "Sport": "Sport", "Rasant": "Ludicrous", "sehr trocken": "very dry", "trocken": "dry", "mäßig feucht": "slightly damp", "feucht": "damp", "sehr feucht": "very damp", "Trockenmittel bald trocknen oder tauschen": "Dry or replace the desiccant soon", "Trockenmittel trocknen oder tauschen": "Dry or replace the desiccant", "Trockenmittel sofort tauschen, Filament trocknen": "Replace the desiccant now, dry the filament", "nicht erkannt": "not detected", "Düse": "Nozzle", "Bett": "Bed", "Druckraum": "Chamber", "Licht im Drucker": "Printer light", "Fortsetzen": "Resume", "Abbrechen": "Stop",
   "angehalten": "paused", "bereitet vor": "preparing", "fertig um {}": "done at {}", "noch {}": "{} left", "Bereit": "Ready", "Schicht {} von {}": "Layer {} of {}", "Schicht ansehen": "View layer", "Kamera groß zeigen": "Show camera large", "Teil groß zeigen": "Show part large", "Teil": "Part", "Das Teil in 3D, Ziehen dreht es": "The part in 3D, drag to rotate",
   "Wetter": "Weather", "draußen": "outside", "Die Vorhersage ist gerade nicht erreichbar.": "The forecast is unavailable right now.", "Für das Wetter fehlt „weather“ in der Einstellung der Karte.": "The weather needs “weather” in the card configuration.",
   // Batterien und System
@@ -59,6 +59,7 @@ export const digits_of = (v: number, o?: Intl.NumberFormatOptions) => v.toLocale
 export const t = (de: string, ...values: unknown[]) => { let i = 0; return (german ? de : EN[de] ?? de).replace(/\{\}/g, () => String(values[i++])); };
 export const clock = (d: Date) => d.toLocaleTimeString(language, { hour: german || cycle === "h23" ? "2-digit" : "numeric", minute: "2-digit", hourCycle: cycle });
 /** „42 %“ auf Deutsch, „42%“ auf Englisch. */
-export const percent_text = (v: number) => digits_of(v) + (german ? "\u00a0%" : "%");
+export const percent_sign = () => (german ? "\u00a0%" : "%");
+export const percent_text = (v: number) => digits_of(v) + percent_sign();
 /** „Di 29.“ oder „Tue 29“. */
 export const short_day = (d: Date) => d.toLocaleDateString(language, { weekday: "short" }).replace(".", "") + " " + d.getDate() + (german ? "." : "");
