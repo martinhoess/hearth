@@ -1,6 +1,7 @@
 import { css, html, nothing } from "lit";
 import { HearthPage } from "./page.ts";
 import { card_keys } from "./views/card.ts";
+import { close_sidebar, command_prefix, hide_sidebar, open_search, show_sidebar } from "./base/shell.ts";
 import { t } from "./base/text.ts";
 import "./views/monitor.ts";
 import "./views/printer.ts";
@@ -16,8 +17,22 @@ export class HearthDesk extends HearthPage {
   private around?: Element;
   /** Nächster Rahmen mit einer Breite. HA steckt die Karte in Elemente, die leer sind, weil die Seite selbst nichts beiträgt. */
   private frame(): Element | undefined { for (let e: Element | null = this; (e = e.parentElement ?? e.assignedSlot ?? (e.getRootNode() as ShadowRoot).host ?? null); ) if (e.getBoundingClientRect().width) return e; return undefined; }
-  override connectedCallback() { super.connectedCallback(); window.addEventListener("resize", this.fit); this.fit(); }
-  override disconnectedCallback() { super.disconnectedCallback(); this.watch.disconnect(); this.around = undefined; window.removeEventListener("resize", this.fit); }
+  override connectedCallback() {
+    super.connectedCallback(); window.addEventListener("resize", this.fit); this.fit();
+    window.addEventListener("keydown", this.find, true); window.addEventListener("input", command_prefix, true); window.addEventListener("location-changed", close_sidebar); this.cover();
+  }
+  override disconnectedCallback() {
+    super.disconnectedCallback(); this.watch.disconnect(); this.around = undefined; window.removeEventListener("resize", this.fit);
+    window.removeEventListener("keydown", this.find, true); window.removeEventListener("input", command_prefix, true); window.removeEventListener("location-changed", close_sidebar); show_sidebar(this);
+  }
+  protected override updated() { super.updated(); this.cover(); }
+  /** Zum Bearbeiten bleibt HA, wie es ist: im Editor und mit `?disable_km`. Mit der Seitenleiste nimmt HA sonst auch den Stift weg. */
+  private cover() { if (this.preview || new URLSearchParams(location.search).has("disable_km")) show_sidebar(this); else if (this.isConnected && this.hass) hide_sidebar(this); }
+  /** Strg+P sucht Entitäten, mit Umschalt Befehle. Wer die Tastenkürzel in HA abgeschaltet hat, behält das Drucken des Browsers. */
+  private find = (e: KeyboardEvent) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== "p" || this.preview || !this.hass?.enableShortcuts) return;
+    e.preventDefault(); if (!e.repeat) open_search(e.shiftKey ? "c" : "e");
+  };
   /** Liegt genau über dem Platz der Ansicht. Eine angedockte Seitenleiste von Home Assistant bleibt so daneben sichtbar. */
   private fit = () => {
     const next = this.frame(); if (next !== this.around) { this.watch.disconnect(); this.around = next; if (next) this.watch.observe(next); }
@@ -35,7 +50,7 @@ export class HearthDesk extends HearthPage {
     .rooms { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--h-gap); }
     .rooms > hearth-sky { grid-column: 3; min-block-size: 168px; } .flat { min-block-size: 64px; }
     .veil { inset-inline-start: 88px; background: rgb(25 23 20 / .76); }
-    .sheet { inset: 0 auto 0 88px; block-size: auto; inline-size: min(540px, 100% - 88px); max-inline-size: none; margin: 0; border-radius: 0; translate: -102% 0; box-shadow: 1px 0 0 var(--h-line); }
+    .sheet { inset: 0 auto 0 88px; block-size: auto; inline-size: min(740px, 100% - 88px); max-inline-size: none; margin: 0; border-radius: 0; translate: -102% 0; box-shadow: 1px 0 0 var(--h-line); }
     .sheet.fit { block-size: auto; max-block-size: none; } .sheet.broad { inline-size: min(1040px, 100% - 88px); }
   `];
   protected override side() { return html`<hearth-rail data-hass .config=${this.config} .current=${this.shut ? undefined : this.stack[0]}></hearth-rail>`; }

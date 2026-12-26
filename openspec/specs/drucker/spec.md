@@ -19,7 +19,7 @@ Die Druckseite SHALL aus einer einzigen Entität des Druckers alle übrigen find
 
 #### Scenario: Feuchtes AMS
 - **WHEN** ein AMS Stufe 4 von 5 meldet
-- **THEN** steht dort „feucht“ mit dem ungefähren Bereich in Prozent, das Zeichen ist orange (Beleg: `tools/browser.py`, „AMS fehlt“)
+- **THEN** steht dort „feucht“ ohne Prozentangabe, das Zeichen ist orange (Beleg: `tools/browser.py`, „AMS fehlt“)
 
 #### Scenario: Abbrechen
 - **WHEN** „Abbrechen“ einmal angeklickt wird

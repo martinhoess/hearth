@@ -6,7 +6,7 @@ export interface Entity { entity_id: string; device_id?: string | null; area_id?
   platform?: string; translation_key?: string | null }
 export interface Area { area_id: string; name: string; icon?: string | null; temperature_entity_id?: string | null; humidity_entity_id?: string | null }
 export interface Hass {
-  /** Sprache der Oberfläche, aus dem Profil */ language?: string; locale?: { time_format?: string; number_format?: string };
+  /** Sprache der Oberfläche, aus dem Profil */ language?: string; locale?: { time_format?: string; number_format?: string }; /** Tastenkürzel, aus dem Profil */ enableShortcuts?: boolean;
   states: Record<string, State>; entities: Record<string, Entity>; devices: Record<string, { area_id?: string | null; labels?: string[]; name?: string | null; name_by_user?: string | null; via_device_id?: string | null }>; areas: Record<string, Area>;
   callService(domain: string, service: string, data?: object, target?: object): Promise<unknown>;
   callWS<T>(message: object): Promise<T>;

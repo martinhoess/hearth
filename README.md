@@ -194,6 +194,8 @@ printer:
   ams: 3                      # how many are connected, a missing one is reported
 ```
 
+The page hides the sidebar of Home Assistant while it is open, the button at the top of the rail brings it in. <kbd>Ctrl</kbd>+<kbd>P</kbd> searches entities, a leading `>` or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> searches commands. On the camera page the mouse wheel zooms, and a button shows the picture full screen.
+
 Without `keys` a room shows its first five devices. In a narrow window a full row of buttons shows icons only, the name is the tooltip.
 
 ### Pages

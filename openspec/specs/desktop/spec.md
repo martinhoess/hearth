@@ -28,6 +28,32 @@ Die Teile der Seite SHALL in jeder Fensterbreite ab 1100 Pixel in derselben Reih
 - **WHEN** das Fenster breiter als 1840 Pixel ist
 - **THEN** wächst die Seite höchstens auf das 1,25-Fache, die Leiste bleibt am linken Rand und der Inhalt steht mittig im Platz daneben (Beleg: `tools/browser.py`, „Leiste am linken Rand, Inhalt mittig daneben“)
 
+### Requirement: Seitenleiste von Home Assistant
+Die Seite am Desktop SHALL die Seitenleiste von Home Assistant ausblenden, solange sie gezeigt wird, und oben in der eigenen Leiste einen Knopf haben, der sie öffnet. Auf jeder anderen Seite und im Editor SHALL sie stehen wie vorher.
+
+#### Scenario: Andere Seite
+- **WHEN** jemand von „Desktop“ aus eine andere Seite von Home Assistant öffnet
+- **THEN** steht die Seitenleiste dort wieder (Beleg: `tools/browser.py`, „Seitenleiste von HA ist zurück“)
+
+#### Scenario: Im Editor
+- **WHEN** die Karte im Editor von Home Assistant gezeigt wird
+- **THEN** bleibt die Seitenleiste stehen (Beleg: `tools/browser.py`, „im Editor bleibt sie“)
+
+#### Scenario: Bearbeiten bleibt erreichbar
+- **WHEN** das Dashboard mit `?disable_km` geöffnet wird
+- **THEN** bleiben Seitenleiste und Stift von Home Assistant stehen (Beleg: `tools/browser.py`, „mit ?disable_km bleibt sie“)
+
+### Requirement: Suche mit der Tastatur
+Strg+P (am Mac Cmd+P) SHALL am Desktop die Suche von Home Assistant mit Entitäten öffnen, mit Umschalt die mit Befehlen. Ein „>“ am Anfang des Suchtexts SHALL zu den Befehlen wechseln.
+
+#### Scenario: Befehl suchen
+- **WHEN** jemand Strg+P drückt und „>“ tippt
+- **THEN** zeigt die Suche Befehle, und das Zeichen verschwindet (Beleg: `tools/browser.py`, „„>“ wechselt zu Befehlen“)
+
+#### Scenario: Tastenkürzel abgeschaltet
+- **WHEN** die Tastenkürzel im Profil von Home Assistant aus sind
+- **THEN** druckt Strg+P wie im Browser üblich (Beleg: `tools/browser.py`, „Tastenkürzel in HA aus“)
+
 ### Requirement: Raumkarte
 Eine Raumkarte SHALL Licht, Temperatur und Feuchte wie die Raumkachel zeigen und darunter bis zu fünf Geräte in einer Reihe. Reicht die Breite nicht für die Namen, SHALL sie bei mehr als drei Geräten nur die Symbole zeigen und den Namen beim Zeigen mit der Maus.
 

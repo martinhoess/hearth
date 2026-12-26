@@ -1,7 +1,7 @@
 import { css, html, nothing } from "lit";
 import { Arm, Every, HearthElement } from "../base/element.ts";
 import { shared } from "../base/style.ts";
-import { clock, percent_sign, t } from "../base/text.ts";
+import { clock, t } from "../base/text.ts";
 import { icon } from "../base/icon.ts";
 import { type Config, type Hass, lost, number } from "../base/ha.ts";
 import { left_text } from "../base/home.ts";
@@ -15,8 +15,8 @@ import { can_draw } from "../blocks/solid.ts";
 
 const BUSY = ["running", "pause", "prepare", "slicing", "init"], AGAIN = 60e3, LOOK_FOR = 15e3;
 const SPEEDS: Record<string, string> = { silent: "Leise", standard: "Standard", sport: "Sport", ludicrous: "Rasant" };
-/** Stufe des Fühlers im AMS: Zustand, ungefähre Feuchte in Prozent, was zu tun ist. */
-const DAMP: Record<number, [string, string, string?]> = { 1: ["sehr trocken", "< 30"], 2: ["trocken", "30–39"], 3: ["mäßig feucht", "40–48", "Trockenmittel bald trocknen oder tauschen"], 4: ["feucht", "49–56", "Trockenmittel trocknen oder tauschen"], 5: ["sehr feucht", "> 56", "Trockenmittel sofort tauschen, Filament trocknen"] };
+/** Stufe des Fühlers im AMS: Zustand und was zu tun ist. */
+const DAMP: Record<number, [string, string?]> = { 1: ["sehr trocken"], 2: ["trocken"], 3: ["mäßig feucht", "Trockenmittel bald trocknen oder tauschen"], 4: ["feucht", "Trockenmittel trocknen oder tauschen"], 5: ["sehr feucht", "Trockenmittel sofort tauschen, Filament trocknen"] };
 /** Druckseite: das wachsende Teil groß, die Kamera klein daneben, ein Klick tauscht beide. Darunter Bedienung, Werte und Filament. Ohne Druckdatei ist die Kamera groß. */
 export class HearthPrinter extends HearthElement {
   static override properties = { config: { attribute: false }, shape: { state: true }, swapped: { state: true }, look: { state: true } };
@@ -55,7 +55,7 @@ export class HearthPrinter extends HearthElement {
   private ams(a: Ams | undefined, n: number) {
     const spools = a?.spools.length ? a.spools : Array(4).fill({ type: "", active: false }) as Ams["spools"];
     const level = a?.damp ?? 0, d = DAMP[level];
-    return html`<section class="ams ${a ? "" : "off"}"><header><b>AMS ${n}</b><small class=${level > 3 ? "soaked" : level > 2 ? "wet" : ""} title=${d?.[2] ? t(d[2]) : nothing}>${!a ? t("nicht erkannt") : d ? html`${icon("water-percent")}${t(d[0])}, ${d[1]}${percent_sign()}` : nothing}</small></header>
+    return html`<section class="ams ${a ? "" : "off"}"><header><b>AMS ${n}</b><small class=${level > 3 ? "soaked" : level > 2 ? "wet" : ""} title=${d?.[1] ? t(d[1]) : nothing}>${!a ? t("nicht erkannt") : d ? html`${icon("water-percent")}${t(d[0])}` : nothing}</small></header>
       <div>${spools.map((s) => html`<span class="spool ${s.active && this.busy ? "on" : ""}" style="--f:${s.color ?? "transparent"}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" class="rim"/><circle cx="24" cy="24" r="14.5" class="fil"/><circle cx="24" cy="24" r="6" class="hub"/></svg><small>${s.type}</small></span>`)}</div></section>`;
   }
   protected override render() {

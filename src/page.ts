@@ -87,7 +87,7 @@ export class HearthPage extends HearthElement {
   private menu = () => { this.close(); this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })); };
   /** Gehaltenes Enter tippt sonst immer weiter und wäre damit sein eigener zweiter Tipp. */
   private held = (e: KeyboardEvent) => { if (e.repeat && e.key === "Enter") e.preventDefault(); };
-  private key = (e: KeyboardEvent) => { if (e.key === "Escape" && !this.shut) this.close(); };
+  private key = (e: KeyboardEvent) => { if (e.key === "Escape" && !this.shut && !document.fullscreenElement) this.close(); };
 
   static override styles = [tokens, shared, css`
     :host { position: fixed; inset: 0; z-index: 1; background: var(--h-ground); overflow: hidden; }

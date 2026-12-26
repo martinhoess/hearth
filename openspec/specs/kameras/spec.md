@@ -43,6 +43,25 @@ Die Kameraseite am Desktop SHALL ein großes Bild zeigen, darin eine Zeitleiste 
 - **WHEN** das kleine Livebild angeklickt wird
 - **THEN** läuft wieder das Livebild groß (Beleg: `tools/browser.py`, „klein auf groß“)
 
+### Requirement: Nah heran und Vollbild
+Das große Bild am Desktop SHALL sich mit Mausrad und Knöpfen bis zum Achtfachen vergrößern und mit der Maus verschieben lassen, live und bei Aufnahmen. Ein Knopf SHALL es samt Zeitleiste als Vollbild zeigen.
+
+#### Scenario: Mausrad
+- **WHEN** über dem Bild nach oben gerollt wird
+- **THEN** wird es an der Stelle des Zeigers größer (Beleg: `tools/browser.py`, „an der Stelle des Zeigers“; `test/view.test.ts`)
+
+#### Scenario: Seite rollen
+- **WHEN** beim ganzen Bild nach unten gerollt wird
+- **THEN** rollt die Seite (Beleg: `tools/browser.py`, „Rad nach unten rollt beim ganzen Bild die Seite“)
+
+#### Scenario: Verschieben
+- **WHEN** eine vergrößerte Aufnahme gezogen wird
+- **THEN** wandert der Ausschnitt, und die Aufnahme läuft weiter (Beleg: `tools/browser.py`, „Ziehen hält die Aufnahme nicht an“)
+
+#### Scenario: Andere Kamera
+- **WHEN** die Kamera gewechselt wird
+- **THEN** ist wieder das ganze Bild zu sehen (Beleg: `tools/browser.py`, „andere Kamera: ganzes Bild“)
+
 ### Requirement: Beschreibung eines Alarms
 Die Kameraseite am Desktop SHALL den Titel nennen, den Frigate zu einem Alarm kennt, sonst Art und erkannten Namen.
 
