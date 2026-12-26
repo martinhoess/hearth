@@ -1,6 +1,7 @@
 """Prüfungen und Fotos in unsichtbarem Chrome. Aufruf:
   python3 tools/browser.py                       alle Prüfungen: Zeilen „ok …“ oder „FEHLT …“ (dann Exit 1)
   python3 tools/browser.py home living fan …     Fotos der Testseite nach test/out/<name>.png (500 × 852, doppelt aufgelöst)
+  python3 tools/browser.py desk-home@3072x1600 desk-camera …     dasselbe für die Desktop-Seite, ohne Größe 1536 × 1300
   python3 tools/browser.py demo                  die Bilder der README nach docs/, aus dem erfundenen Haus in demo/
   python3 tools/browser.py page                  baut nur test/out/demo.html, zum Ausprobieren im eigenen Browser
 Chrome läuft hier (HEARTH_CHROME oder im Suchpfad) oder mit HEARTH_MAC=<Name> auf einem anderen Rechner über das Werkzeug „tunnel“."""
@@ -34,23 +35,30 @@ def build(entry, name):
     (OUT / f"{name}.html").write_text(page); return page  # test.html dient auch dem Simulator
 
 names = sys.argv[1:]
+DESK = {"desk": "home", "desk-camera": "camera", "desk-printer": "printer"}  # Bilder der Desktop-Seite, 1640 × 1040
 if names == ["page"]: build("demo/demo.ts", "demo"); print(OUT / "demo.html"); sys.exit()
 if not CHROME: sys.exit("Kein Chrome gefunden: HEARTH_CHROME oder HEARTH_MAC setzen, siehe oben")
-demo = names[:1] == ["demo"]; shots = (ROOT / "test/browser.ts").read_text().split("const shots", 1)[1]
-if unknown := [n for n in names[1:] if n not in DOCS] if demo else [n for n in names if not re.search(rf"\b{n}(\(\)|:)", shots)]: sys.exit(f"Ansicht unbekannt: {unknown}")
-page = build("demo/demo.ts", "demo") if demo else build("test/browser.ts", "test"); run(f"mkdir -p {WORK}")
+demo = names[:1] == ["demo"]; shots = "".join((ROOT / f"test/{f}.ts").read_text().split("const shots", 1)[1] for f in ("browser", "desk"))
+SIZES = ["1230x1300", "1536x1600", "3072x1600"]  # halbes Fenster mit Seitenleisten, halbes und ganzes auf 4K mit 125 %
+if unknown := [n for n in names[1:] if n not in {**DOCS, **DESK}] if demo else [n for n in names if not re.search(rf"\b{n.removeprefix('desk-').split('@')[0]}(\(\)|:)", shots)]: sys.exit(f"Ansicht unbekannt: {unknown}")
+page = build("demo/demo.ts", "demo") if demo else build("test/browser.ts", "test"); desk = None if demo else build("test/desk.ts", "desk"); run(f"mkdir -p {WORK}")
+still = lambda x: x.replace("body{margin:0", "hearth-page,hearth-desk{--h-move:0s;--h-quick:0s}body{margin:0") if names else x
 chrome = f"{shlex.quote(CHROME)} --headless=new --user-data-dir={WORK}/prof --hide-scrollbars --allow-file-access-from-files "; bad = False
 if demo:  # die Karte liest die Ränder des Telefons aus denselben Variablen, die auch die App von Home Assistant setzt
     from PIL import Image
-    put("t.html", page.replace("body{margin:0", ":root{--safe-area-inset-top:58px;--safe-area-inset-bottom:34px}hearth-page{--h-move:0s;--h-quick:0s}body{margin:0")); put("frame.html", (ROOT / "demo/frame.html").read_text()); (ROOT / "docs").mkdir(exist_ok=True)
-    for n in names[1:] or DOCS:
+    put("t.html", page.replace("body{margin:0", ":root{--safe-area-inset-top:58px;--safe-area-inset-bottom:34px}hearth-page,hearth-desk{--h-move:0s;--h-quick:0s}body{margin:0")); put("frame.html", (ROOT / "demo/frame.html").read_text()); (ROOT / "docs").mkdir(exist_ok=True)
+    for n in names[1:] or [*DOCS, *DESK]:
+        if n in DESK:
+            run(f'{chrome} --window-size=1640,1040 --force-device-scale-factor=1.5 --use-angle=metal --virtual-time-budget=9000 --screenshot={WORK}/{n}.png "file://{WORK}/t.html?desk&shot={DESK[n]}" >/dev/null 2>&1'); Image.open(io.BytesIO(get(f"{n}.png"))).convert("RGB").save(ROOT / f"docs/{n}.webp", quality=84, method=6); continue
         count = DOCS[n].count(",") + 1; run(f'{chrome} --window-size={max(500, 52 + count * 415 + (count - 1) * 44)},930 --default-background-color=00000000 --force-device-scale-factor=2 --virtual-time-budget=9000 --screenshot={WORK}/{n}.png "file://{WORK}/frame.html?{DOCS[n]}" >/dev/null 2>&1')
         image = Image.open(io.BytesIO(get(f"{n}.png"))); image.crop(image.getbbox()).save(ROOT / f"docs/{n}.webp", quality=88, method=6)
 else:
-    put("t.html", page); put("cam.svg", (ROOT / "test/cam.svg").read_text())
+    put("t.html", still(page)); put("d.html", still(desk)); put("cam.svg", (ROOT / "test/cam.svg").read_text())
     for n in names:
-        run(f'{chrome} --window-size=500,852 --force-device-scale-factor=2 --virtual-time-budget=6000 --screenshot={WORK}/{n}.png "file://{WORK}/t.html?do={n}" >/dev/null 2>&1'); (OUT / f"{n}.png").write_bytes(get(f"{n}.png"))
+        big = n.startswith("desk-"); name, size = (n + ("" if "@" in n else "@1536x1300")).removeprefix("desk-").split("@") if big else (n, "500x852")
+        run(f'{chrome} --window-size={size.replace("x", ",")} --force-device-scale-factor={1 if big else 2} --virtual-time-budget=6000 --use-angle=metal --screenshot={WORK}/s.png "file://{WORK}/{"d" if big else "t"}.html?do={name}" >/dev/null 2>&1'); (OUT / f"{n}.png").write_bytes(get("s.png"))
     if not names:
-        out = run(f'{chrome} --window-size=500,852 --virtual-time-budget=240000 --dump-dom "file://{WORK}/t.html" 2>/dev/null | grep -o \'<pre id="res">[^<]*\'')
-        print("\n".join(out.replace('<pre id="res">', "").strip().split("|"))); bad = "FEHLT" in out or not out.strip().startswith("<pre")
+        for file, size in [("t", "500x852"), *(("d", s) for s in SIZES)]:
+            out = run(f'{chrome} --window-size={size.replace("x", ",")} --virtual-time-budget=240000 --dump-dom "file://{WORK}/{file}.html" 2>/dev/null | grep -o \'<pre id="res">[^<]*\'')
+            print(f"-- {size}"); print("\n".join(out.replace('<pre id="res">', "").strip().split("|"))); bad |= "FEHLT" in out or not out.strip().startswith("<pre")
 run(f"rm -rf {WORK}"); sys.exit(bad)

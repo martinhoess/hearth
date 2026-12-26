@@ -11,8 +11,8 @@ import { LOW, WEAK, batteries_of, offline_devices } from "../base/problems.ts";
 
 /** Mehr: Kacheln, Suche, alle freigegebenen Geräte nach Raum, unten der Weg in Home Assistant. */
 export class HearthMore extends HearthElement {
-  static override properties = { config: { attribute: false } };
-  declare config: Config;
+  static override properties = { config: { attribute: false }, bare: { type: Boolean } };
+  declare config: Config; /** Desktop: Die Leiste zeigt Batterien, System und Karte schon */ declare bare: boolean;
   /** Zahl an der Kachel. Batterien zählen schon, wenn sie schwach sind; rot wird die Zahl, sobald eine leer ist. */
   private counts(h: Hass): Record<string, { n: number; bad: boolean }> {
     const weak = batteries_of(h, this.config).filter((b) => b.level < WEAK), gone = offline_devices(h, this.config).length;
@@ -32,7 +32,7 @@ export class HearthMore extends HearthElement {
     const h = this.hass, c = this.config, n = this.counts(h), q = memory.query.trim().toLowerCase(), hit = (id: string, room: string) => (name_of(h, id, c) + " " + room).toLowerCase().includes(q);
     const tile = (page: string, name: string, symbol: string) => html`<button type="button" aria-label=${name + (n[page]?.n ? ", " + n[page].n : "")} @click=${() => this.open("page/" + page)}>${icon(symbol)}${name}${n[page]?.n ? html`<span class="count ${n[page].bad ? "bad" : ""}">${n[page].n}</span>` : nothing}</button>`;
     const groups = all_devices(h, c).map(([room, ids]) => [room, ids.filter((id) => hit(id, room))] as const).filter(([, ids]) => ids.length);
-    return html`<div class="stack"><div class="tiles">${tile("batteries", t("Batterien"), "battery-60")}${tile("system", t("System"), "server")}${c.map ? tile("map", t("Karte"), "map-outline") : nothing}
+    return html`<div class="stack"><div class="tiles">${this.bare ? nothing : html`${tile("batteries", t("Batterien"), "battery-60")}${tile("system", t("System"), "server")}${c.map ? tile("map", t("Karte"), "map-outline") : nothing}`}
         ${c.apps.map((a) => html`<a href=${a.url} target="_blank" rel="noopener">${icon(a.icon)}${a.name}</a>`)}</div>
       <input class="field" type="search" placeholder=${t("Gerät oder Raum suchen")} aria-label=${t("Suchen")} .value=${memory.query} @input=${(e: InputEvent) => { memory.query = (e.target as HTMLInputElement).value; this.requestUpdate(); }}>
       ${groups.length ? groups.map(([room, ids]) => html`<h3>${room}</h3>${repeat(ids, (id) => id, (id) => html`<hearth-row data-hass .entity=${id} .config=${c}></hearth-row>`)}`) : html`<p class="none">${q ? t("Kein Gerät gefunden.") : t("Kein Gerät trägt das Label „{}“.", c.expose_label)}</p>`}

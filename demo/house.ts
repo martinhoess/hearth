@@ -1,6 +1,7 @@
 /** Erfundenes englisches Haus für Demo und Bildschirmfotos. Nichts davon gibt es wirklich. */
 import { type Config, type Hass, DEFAULTS } from "../src/base/ha.ts";
 import { make_hass } from "../test/fixture.ts";
+import { equip } from "../test/desk_house.ts";
 import { scene } from "./scenes.ts";
 
 const HOUR = 3600e3, W = { unit_of_measurement: "W" }, KWH = { unit_of_measurement: "kWh" }, P = { unit_of_measurement: "%" }, C = { unit_of_measurement: "°C" };
@@ -80,3 +81,13 @@ export const demo_config: Config = { ...DEFAULTS, grid: "sensor.grid_power", cam
   options: { "switch.reading_lamp": { icon: "floor-lamp", color: "light", short: "Lamp" }, "fan.living_room": { icon: "fan", short: "Fan", labels: { natural: "Natural", normal: "Normal" } }, "climate.living_room": { icon: "radiator", labels: { schedule: "Schedule", boost: "Boost", away: "Away", eco: "Eco" } }, "switch.tv": { icon: "television", short: "TV" },
     "sensor.monstera": { icon: "flower", group: "Plants", low: 15 }, "sensor.ficus": { icon: "flower", group: "Plants", low: 15 }, "switch.coffee": { icon: "coffee-maker", color: "heat" }, "switch.dishwasher": { icon: "dishwasher", confirm: "off" }, "switch.pc": { icon: "desktop-tower-monitor", confirm: "off" }, "switch.printer": { icon: "printer-3d", confirm: "off" }, "fan.office": { icon: "fan" },
     "switch.blanket": { icon: "bed", color: "heat", group: "Climate" }, "switch.washer": { icon: "washing-machine", confirm: "off", active: "binary_sensor.washer_running" }, "switch.towel_rail": { icon: "heating-coil", color: "heat", group: "Climate" }, "switch.night_light": { icon: "weather-night", color: "plum" }, "switch.sprinkler": { icon: "sprinkler-variant", color: "cool" }, "switch.all_lights": { icon: "lightbulb-group", color: "light", confirm: "always" } } };
+
+/** Dasselbe Haus am Schreibtisch: Wetter, Drucker und Aufnahmen kommen dazu. */
+export function make_desk_house() {
+  const h: any = equip(make_house(), [], 14), now = new Date(), get = h.callWS; h.states["camera.printer"].attributes = { friendly_name: "Printer", entity_picture: scene("printer", stamp(now)) }; h.states["sensor.p_end"].state = new Date(+now + 86 * 6e4).toISOString();
+  h.callWS = async (m: any) => { if (m.type === "frigate/recordings/get") return [[2.1, 2.3], [6.8, 8.6], [10.2, 10.5], [12.4, 13.7], [15, 15.4], [16.6, 17.6]].filter(([a]) => m.after + a * 3600 < +now / 1000).map(([a, b]) => ({ start_time: m.after + a * 3600, end_time: m.after + b * 3600 })); const got = await get(m); return m.type === "frigate/reviews/get" ? got.map((r: any) => (r.id === "a1" ? { ...r, data: { ...r.data, metadata: { title: "Someone rings and waits at the door" } } } : r)) : got; };
+  return h as ReturnType<typeof equip>;
+}
+export const desk_config: Config = { ...demo_config, column: ["garden", "office"], home: { keys: ["switch.all_lights", "switch.dishwasher"] }, weather: { entity: "weather.home", sensor: "sensor.garden_temperature" }, printer: { entity: "sensor.p_status", camera: "camera.printer", power: "sensor.printer_w", ams: 3 }, motion: { "camera.door": "binary_sensor.door_motion" }, map: [],
+  options: { ...demo_config.options, "switch.all_lights": { ...demo_config.options["switch.all_lights"], short: "Lights" }, "switch.pc": { ...demo_config.options["switch.pc"], short: "PC" }, "switch.printer": { ...demo_config.options["switch.printer"], short: "Printer" }, "fan.office": { icon: "fan", short: "Fan" }, "switch.coffee": { ...demo_config.options["switch.coffee"], short: "Coffee" } },
+  rooms: [{ area: "garden", outdoor: true }, { area: "office" }, { area: "living_room", keys: ["switch.reading_lamp", "fan.living_room", "climate.living_room", "switch.tv"] }, { area: "kitchen" }, { area: "bathroom", keys: [], head: "switch.washer" }, { area: "bedroom", keys: [], head: "switch.blanket" }, { area: "kids_room", keys: [] }, { area: "hallway", keys: [] }] };

@@ -11,12 +11,15 @@ npm run build                  # dist/hearth.js, Größe steht in der Ausgabe
 python3 tools/browser.py       # Bedienung, Leistung und Englisch in Chrome, nur Zeilen „ok“, Exit 0
 ```
 
+`tools/browser.py` prüft die Telefonseite bei 500 × 852 und die Desktop-Seite bei 1230 × 1300, 1536 × 1600 und 3072 × 1600. Die Ausgabe hat je Größe einen Abschnitt „-- …“, fehlt
+einer oder ist er leer, ist der Lauf rot.
+
 Ohne Chrome auf diesem Rechner läuft `tools/browser.py` mit `HEARTH_MAC=<Name>` auf einem Mac (Kopf der Datei).
 
-`tools/browser.py` enthält den Leistungstest: 2000 fremde Zustandsänderungen ergeben 0 Zeichnungen, eine eigene genau eine, 30-mal öffnen und
+`tools/browser.py` enthält den Leistungstest: 2000 fremde Zustandsänderungen ergeben 0 Zeichnungen, eine eigene genau eine, 30-mal (Desktop 20-mal) öffnen und
 schließen lässt das DOM nicht wachsen. Diese drei Zeilen dürfen nie abgeschwächt werden, um einen Lauf grün zu bekommen.
 
-**Sichtprüfung vor jedem Deploy:** `python3 tools/browser.py home three alarm away week work energy more batteries battery system agent shop map camera clip living office fan heat`, Fotos in `test/out/` ansehen und mit dem Entwurf vergleichen.
+**Sichtprüfung vor jedem Deploy:** `python3 tools/browser.py home three alarm away week work energy more batteries battery system agent shop map camera clip living office fan heat` und `python3 tools/browser.py desk-home@1230x1300 desk-home@3072x1600 desk-docked desk-weather desk-week desk-camera desk-clip desk-printer desk-fan`, Fotos in `test/out/` ansehen und mit dem Entwurf vergleichen.
 
 **Bilder der README:** Ändert sich das Aussehen, `python3 tools/browser.py demo` laufen lassen, jedes Bild in `docs/` ansehen und mit einchecken. Sie zeigen nur das
 erfundene Haus aus `demo/`, nie ein echtes.

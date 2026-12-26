@@ -7,7 +7,8 @@ export function make_hass(log: unknown[] = []): Hass & { set(id: string, state: 
     const device_id = e.device_id ?? "dev_" + id; devices[device_id] ??= { area_id: area };
     states[id] = { entity_id: id, state, attributes }; entities[id] = { entity_id: id, labels: ["dashboard"], ...e, device_id };
   };
-  const timer = (id: string, name: string, off = "unknown") => {
+  const timer = (id: string, name: string, off = "unknown", minutes = 30) => {
+    add(`number.${name}_default_run_time`, "", String(minutes), {}, { device_id: "dev_" + id, platform: "run_timer", translation_key: "default_minutes", labels: [] });
     add(`sensor.${name}_next_stop`, "", off, {}, { device_id: "dev_" + id, platform: "run_timer", translation_key: "off_time", labels: [] });
     add(`sensor.${name}_next_start`, "", "unknown", {}, { device_id: "dev_" + id, platform: "run_timer", translation_key: "on_time", labels: [] });
   };
@@ -23,7 +24,7 @@ export function make_hass(log: unknown[] = []): Hass & { set(id: string, state: 
   add("select.fan_angle", "living", "30 ", { options: ["30 ", "60", "90"] }, { device_id: "dev_fan.living", translation_key: "fan-horizontal_angle", labels: [] });
   add("switch.blanket", "living", "off", { friendly_name: "Steckdose Heizdecke Wohnzimmer" }); timer("switch.blanket", "blanket");
   add("sensor.soil", "living", "12.4", { friendly_name: "Bodenfeuchte Wohnzimmer", unit_of_measurement: "%" });
-  add("switch.pc", "office", "on", { friendly_name: "PC" }); timer("switch.pc", "pc");
+  add("switch.pc", "office", "on", { friendly_name: "PC" }); timer("switch.pc", "pc", "unknown", 0);
   add("switch.work", "office", "off", { friendly_name: "Arbeit" }, { labels: [] }); timer("switch.work.timer", "work"); entities["switch.work"].device_id = null;  // wie bei Schaltern ohne eigenes Gerät
   add("sensor.me_room", "", "office", {}, { labels: [] }); add("sensor.grid", "", "592", { unit_of_measurement: "W" }, { labels: [] });
   add("binary_sensor.washer", "bath", "off", {}, { labels: [] }); add("sensor.washer_left", "bath", "42", { unit_of_measurement: "min" }, { labels: [] }); add("sensor.washer_done", "bath", "58", { unit_of_measurement: "%" }, { labels: [] });
@@ -79,6 +80,7 @@ export function make_hass(log: unknown[] = []): Hass & { set(id: string, state: 
       if (s === "set_percentage") this.set(id, "on", { percentage: data.percentage });
       if (s === "set_preset_mode") this.set(id, states_of(this)[id].state, { preset_mode: data.preset_mode });
       if (s === "oscillate") this.set(id, "on", { oscillating: data.oscillating });
+      if (s === "select_option") this.set(id, data.option);
       if (s === "set_temperature") this.set(id, "auto", { temperature: data.temperature });
       if (d === "run_timer") for (const x of Object.values(entities)) if (x.device_id === "dev_" + id && x.translation_key === (s === "on_in" ? "on_time" : "off_time")) this.set(x.entity_id, s === "cancel" ? "unknown" : new Date(Date.now() + data.minutes * 6e4).toISOString());
       if (d + s === "run_timerextend" && states_of(this)[id].state === "off") this.set(id, "on");

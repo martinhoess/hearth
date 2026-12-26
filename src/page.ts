@@ -1,29 +1,28 @@
 import { css, html, nothing } from "lit";
 import { keyed } from "lit/directives/keyed.js";
-import { HearthElement, Arm } from "./base/element.ts";
+import { HearthElement } from "./base/element.ts";
 import { load_font, shared, tokens } from "./base/style.ts";
 import { icon } from "./base/icon.ts";
 import { fix_language, t, use_language } from "./base/text.ts";
 import { next_stack } from "./base/route.ts";
-import { type Config, type Room, DEFAULTS, is_on, lost, name_of } from "./base/ha.ts";
+import { type Config, type Room, DEFAULTS, name_of } from "./base/ha.ts";
 import { battery_name } from "./base/problems.ts";
 import { forget } from "./base/memory.ts";
-import { needs_confirm, what_of } from "./blocks/switch.ts";
 
 /** „location-changed“ feuert HA bei seiner eigenen Navigation, etwa der Aktion „navigate“. */
 const ROUTE_EVENTS = ["popstate", "hashchange", "location-changed"];
 
 /** Alle Seiten außer Räumen, Geräten und Batterien. */
-const TITLES: Record<string, string> = { week: "Termine", energy: "Energie", agent: "Agent", more: "Mehr", shop: "Einkauf", map: "Karte", batteries: "Batterien", system: "System" };
+const TITLES: Record<string, string> = { week: "Termine", energy: "Energie", agent: "Agent", more: "Mehr", shop: "Einkauf", map: "Karte", batteries: "Batterien", system: "System", weather: "Wetter", printer: "3D-Drucker" };
 
 /** Die Seite: Startseite, Leiste und ein Pop-up für alles. Das Pop-up steht in der Adresse, also geht auch „zurück“ am Gerät. */
 export class HearthPage extends HearthElement {
   static override properties = { stack: { state: true }, shut: { state: true }, preview: { type: Boolean, reflect: true } };
   declare stack: string[]; declare shut: boolean; /** setzt HA beim Bearbeiten */ declare preview: boolean;
-  private config!: Config; private arm = new Arm(this); private closing = false; private focused?: HTMLElement; /** Wie weit eine Ebene gescrollt war, für „zurück“ */ private scrolled = new Map<string, number>();
+  protected config!: Config; private closing = false; private focused?: HTMLElement; /** Wie weit eine Ebene gescrollt war, für „zurück“ */ private scrolled = new Map<string, number>();
   constructor() { super(); this.stack = []; this.shut = true; }
   setConfig(c: Partial<Config>) {
-    if (!Array.isArray(c.rooms) || !c.rooms.length) throw new Error("hearth-page: “rooms” is missing");
+    if (!Array.isArray(c.rooms) || !c.rooms.length) throw new Error("hearth: “rooms” is missing");
     this.config = { ...DEFAULTS, ...c, ...(c.energy ? { energy: { ...{ now: [], chart: [], sums: [] }, ...c.energy } } : {}), rooms: c.rooms.map((r: Room | string) => (typeof r === "string" ? { area: r } : r)) };
     this.speak();
   }
@@ -31,20 +30,19 @@ export class HearthPage extends HearthElement {
   private speak() { fix_language(this.config?.language); if (this.hass) use_language(this.hass); this.requestUpdate(); }
   getCardSize() { return 12; }
   private get device() { const p = this.stack.at(-1); return p?.startsWith("device/") ? p.slice(7) : undefined; }
-  protected override watched() { return this.device ? [this.device] : []; }
 
   override connectedCallback() {
     super.connectedCallback(); load_font(); this.speak();
     for (const e of ROUTE_EVENTS) window.addEventListener(e, this.sync);
     window.addEventListener("keydown", this.key);
-    this.addEventListener("keydown", this.held, true); this.addEventListener("hearth-open", this.push as EventListener); this.addEventListener("hearth-back", this.back); this.addEventListener("hearth-menu", this.menu);
+    this.addEventListener("keydown", this.held, true); this.addEventListener("hearth-open", this.push as EventListener); this.addEventListener("hearth-swap", this.swap as EventListener); this.addEventListener("hearth-back", this.back); this.addEventListener("hearth-menu", this.menu);
     this.sync();
   }
   override disconnectedCallback() {
     super.disconnectedCallback();
     for (const e of ROUTE_EVENTS) window.removeEventListener(e, this.sync);
     window.removeEventListener("keydown", this.key);
-    this.removeEventListener("keydown", this.held, true); this.removeEventListener("hearth-open", this.push as EventListener); this.removeEventListener("hearth-back", this.back); this.removeEventListener("hearth-menu", this.menu);
+    this.removeEventListener("keydown", this.held, true); this.removeEventListener("hearth-open", this.push as EventListener); this.removeEventListener("hearth-swap", this.swap as EventListener); this.removeEventListener("hearth-back", this.back); this.removeEventListener("hearth-menu", this.menu);
   }
   /** Stapel und Zahl der eigenen Schritte stehen im Verlauf selbst, dann stimmen sie auch nach „vorwärts“ und Neuladen. */
   private get mark(): { stack: string[]; depth: number } | undefined { return history.state?.hearth; }
@@ -61,7 +59,7 @@ export class HearthPage extends HearthElement {
     for (let i = 0; i < 10; i++) try { await this.hass.callWS({ type: "call_service", domain: "button", service: "press", target: { entity_id: id } }); return; } catch { await new Promise((r) => setTimeout(r, 1000)); }
   }
   private show(stack: string[]) {
-    this.arm.reset(); const body = this.renderRoot.querySelector(".body"), from = this.stack.at(-1), back = !this.shut && stack.length < this.stack.length;
+    const body = this.renderRoot.querySelector(".body"), from = this.stack.at(-1), back = !this.shut && stack.length < this.stack.length;
     if (body && from) this.scrolled.set(from, body.scrollTop);
     if (!stack.length) { this.scrolled.clear(); forget(); }
     const top = back ? this.scrolled.get(stack.at(-1)!) ?? 0 : 0;
@@ -76,6 +74,11 @@ export class HearthPage extends HearthElement {
     const stack = [...(this.shut ? [] : this.stack), e.detail];
     history.pushState({ hearth: { stack, depth: (this.shut ? 0 : this.mark?.depth ?? 0) + 1 } }, "", "#" + e.detail);
     this.show(stack);
+  };
+  /** Aus der Leiste am Desktop: Ein anderer Eintrag ersetzt den Inhalt, derselbe schließt. */
+  private swap = (e: CustomEvent<string>) => {
+    if (this.shut) return this.push(e); if (this.stack[0] === e.detail) return this.close();
+    history.replaceState({ hearth: { stack: [e.detail], depth: this.mark?.depth ?? 0 } }, "", "#" + e.detail); this.show([e.detail]);
   };
   private back = () => { if (this.mark?.depth) history.back(); else this.leave(); };
   private close = () => { const n = this.mark?.depth; if (n) { this.closing = true; history.go(-n); } else this.leave(); };
@@ -105,37 +108,49 @@ export class HearthPage extends HearthElement {
     h2:focus-visible { outline: none; }
     .key { inline-size: 44px; block-size: 44px; border-radius: var(--h-r-btn); display: grid; place-items: center; flex: none; color: var(--h-soft); }
     .back { margin-inline: -14px -8px; color: var(--h-ink); } .back ha-icon { --mdc-icon-size: 30px; }
-    .power { background: var(--h-card); }
-    .power[aria-pressed="true"] { background: var(--h-ink); color: var(--h-on-light); }
-    .power.armed { background: var(--h-bad); color: #1c0f0c; }
     .app { display: flex; align-items: center; gap: 7px; min-block-size: 40px; padding-inline: 12px; border-radius: var(--h-r-btn); background: var(--h-card); color: var(--h-soft); font-size: var(--h-s); text-decoration: none; } .app ha-icon { --mdc-icon-size: 16px; }
     .body { flex: 1; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 4px 14px max(34px, calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom)) + 8px)); }
     .body > * { flex: 1 0 auto; }  /* füllt das Pop-up, damit eine Eingabe unten steht */
     .body::-webkit-scrollbar { display: none; }
   `];
   protected override render() {
-    const open = !this.shut, c = this.config;
-    return html`<div class=${open ? "open" : ""}>
-      <div class="frame" ?inert=${open}><main class="home">
+    const open = !this.shut;
+    return html`<div class="all ${open ? "open" : ""}">${this.side()}
+      <div class="frame" ?inert=${open}>${this.front(open)}</div>
+      <div class="veil" @click=${this.close}></div>
+      <section class="sheet ${this.device ? "fit" : ""} ${this.stack.length && this.broad(this.stack.at(-1)!) ? "broad" : ""}" role="dialog" aria-modal="true" aria-labelledby="title">${this.stack.length ? this.sheet(this.stack.at(-1)!) : nothing}</section>
+    </div>`;
+  }
+  /** Am Desktop: Leiste neben allem, breite Seiten, eigene Startseite. */
+  protected side(): unknown { return nothing; }
+  protected broad(_path: string) { return false; }
+  protected front(open: boolean): unknown {
+    const c = this.config;
+    return html`<main class="home">
         ${c.calendars.length ? html`<hearth-agenda data-hass .config=${c}></hearth-agenda>` : nothing}
         ${c.here ? html`<hearth-here data-hass .config=${c}></hearth-here>` : nothing}
         ${c.cameras.length ? html`<hearth-cams data-hass .config=${c} ?still=${open}></hearth-cams>` : nothing}
         <div class="rooms">${c.rooms.map((r) => html`<hearth-tile data-hass .room=${r} .config=${c}></hearth-tile>`)}</div>
-      </main>${c.running.length ? html`<hearth-strip data-hass .config=${c}></hearth-strip>` : nothing}<hearth-nav data-hass .config=${c} .current=${open ? this.stack[0] : undefined}></hearth-nav></div>
-      <div class="veil" @click=${this.close}></div>
-      <section class="sheet ${this.device ? "fit" : ""}" role="dialog" aria-modal="true" aria-labelledby="title">${this.stack.length ? this.sheet(this.stack.at(-1)!) : nothing}</section>
-    </div>`;
+      </main>${c.running.length ? html`<hearth-strip data-hass .config=${c}></hearth-strip>` : nothing}<hearth-nav data-hass .config=${c} .current=${open ? this.stack[0] : undefined}></hearth-nav>`;
   }
   private sheet(path: string) {
-    const h = this.hass, c = this.config, arm = this.arm, [kind, ref] = [path.slice(0, path.indexOf("/")), path.slice(path.indexOf("/") + 1)], s = h.states[ref], on = is_on(s), armed = arm.is(what_of(ref, on));
-    const room = c.rooms.find((r) => r.area === ref) ?? { area: ref }, link = c.links[kind === "page" ? ref : path];
+    const h = this.hass, c = this.config, [kind, ref] = [path.slice(0, path.indexOf("/")), path.slice(path.indexOf("/") + 1)];
+    const link = c.links[kind === "page" ? ref : path];
     return html`<header>${this.stack.length > 1 ? html`<button type="button" class="key back" aria-label=${t("Zurück")} @click=${this.back}>${icon("chevron-left")}</button>` : nothing}
         <h2 id="title" tabindex="-1">${kind === "room" ? h.areas[ref]?.name ?? ref : kind === "page" ? t(TITLES[ref]) : kind === "battery" ? battery_name(h, ref) : kind === "camera" ? t("Kameras") : name_of(h, ref, c)}</h2>
-        ${kind === "device" ? html`<button type="button" class="key power ${armed ? "armed" : ""}" aria-pressed=${on} aria-label=${on ? t("Ausschalten") : t("Einschalten")} ?disabled=${lost(s)}
-          @click=${() => this.arm.press(what_of(ref, on), needs_confirm(c, ref, on), () => this.turn(ref, !on))}>${icon(armed ? "lock-open-variant" : "power")}</button>` : nothing}
         ${link ? html`<a class="app" href=${link.url} target="_blank" rel="noopener">${icon(link.icon)}${link.name}</a>` : nothing}
         <button type="button" class="key" aria-label=${t("Schließen")} @click=${this.close}>${icon("close")}</button></header>
-      <div class="body">${keyed(path, kind === "room" ? html`<hearth-room data-hass .room=${room} .config=${c}></hearth-room>` : kind === "page" ? this.page(ref) : kind === "camera" ? html`<hearth-cameras data-hass .entity=${ref} .config=${c}></hearth-cameras>` : kind === "battery" ? html`<hearth-battery data-hass .entity=${ref}></hearth-battery>` : html`<hearth-device data-hass .entity=${ref} .config=${c}></hearth-device>`)}</div>`;
+      <div class="body">${keyed(path, this.content(kind, ref))}</div>`;
+  }
+  protected content(kind: string, ref: string): unknown {
+    const c = this.config;
+    switch (kind) {
+      case "room": return html`<hearth-room data-hass .room=${c.rooms.find((r) => r.area === ref) ?? { area: ref }} .config=${c}></hearth-room>`;
+      case "page": return this.page(ref);
+      case "camera": return html`<hearth-cameras data-hass .entity=${ref} .config=${c}></hearth-cameras>`;
+      case "battery": return html`<hearth-battery data-hass .entity=${ref}></hearth-battery>`;
+      default: return html`<hearth-device data-hass .entity=${ref} .config=${c}></hearth-device>`;
+    }
   }
   private page(name: string) {
     const c = this.config;
@@ -147,6 +162,7 @@ export class HearthPage extends HearthElement {
       case "agent": return html`<hearth-agent data-hass .config=${c}></hearth-agent>`;
       case "batteries": return html`<hearth-batteries data-hass .config=${c}></hearth-batteries>`;
       case "system": return html`<hearth-system data-hass .config=${c}></hearth-system>`;
+      case "weather": return c.weather ? html`<hearth-weather data-hass .config=${c}></hearth-weather>` : html`<p>${t("Für das Wetter fehlt „weather“ in der Einstellung der Karte.")}</p>`;
       default: return html`<hearth-more data-hass .config=${c}></hearth-more>`;
     }
   }

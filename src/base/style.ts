@@ -3,7 +3,7 @@ import { css } from "lit";
 /** Farben, Maße und Schrift stehen nur hier. */
 export const tokens = css`
   :host {
-    --h-ground: #0e0c0a; --h-bar: #151310; --h-sheet: #131110; --h-card: #262320; --h-raised: #322e29; --h-high: #403b34;
+    --h-ground: #0e0c0a; --h-bar: #151310; --h-sheet: #131110; --h-card: #262320; --h-raised: #322e29; --h-high: #403b34; --h-hover: #2a2723;
     --h-ink: #ece7dd; --h-soft: #a89f92; --h-line: #37322c; --h-on-light: #1a1815;
     --h-light: #e6c07a; --h-heat: #e59a62; --h-cool: #8fb0d6; --h-good: #9dbd90; --h-bad: #e2806f; --h-warn: #e6c07a; --h-plum: #b9a2d8;
     --h-r-card: 14px; --h-r-btn: 10px; --h-xs: .78125rem; --h-s: .90625rem; --h-m: 1rem; --h-l: 1.3125rem; --h-xl: 1.75rem;
@@ -29,7 +29,7 @@ export const shared = css`
   .field::placeholder { color: var(--h-soft); opacity: 1; }
   .count { position: absolute; min-inline-size: 17px; block-size: 17px; padding-inline: 4px; border-radius: 9px; background: var(--h-light); color: var(--h-on-light); font-size: var(--h-xs); font-weight: 500; line-height: 17px; text-align: center; }
   hearth-embed[fill] { position: relative; } hearth-embed[fill] > * { position: absolute; inset: 0; }
-  hearth-embed { display: block; --ha-card-background: transparent; --card-background-color: var(--h-sheet); --primary-background-color: var(--h-sheet); --secondary-background-color: var(--h-raised); --ha-card-border-width: 0; --ha-card-box-shadow: none; --ha-card-border-radius: var(--h-r-card);
+  hearth-embed { display: block; zoom: calc(1 / var(--h-zoom, 1));  /* HA-Karten, vor allem die Landkarte, rechnen unter „zoom“ falsch */ --ha-card-background: transparent; --card-background-color: var(--h-sheet); --primary-background-color: var(--h-sheet); --secondary-background-color: var(--h-raised); --ha-card-border-width: 0; --ha-card-box-shadow: none; --ha-card-border-radius: var(--h-r-card);
     --primary-text-color: var(--h-ink); --secondary-text-color: var(--h-soft); --primary-color: var(--h-light); --accent-color: var(--h-light); --divider-color: var(--h-line); --ha-font-family-body: inherit;
     --ha-color-form-background: var(--h-raised); --ha-color-form-background-hover: var(--h-high); --ha-color-text-secondary: var(--h-soft); --ha-color-border-neutral-loud: var(--h-high); --ha-color-border-neutral-quiet: var(--h-line);
     --ha-marker-background: var(--h-raised); --ha-color-fill-neutral-quiet-resting: var(--h-high); --ha-marker-color: var(--h-light); }

@@ -1,7 +1,7 @@
 # hearth
 
-A phone dashboard for Home Assistant in a single card. You tell it which rooms you have, and it builds the rest from the
-areas, devices and labels Home Assistant already knows.
+A dashboard for Home Assistant in a single card, one for the phone and one for the desktop. You tell it which rooms you have,
+and it builds the rest from the areas, devices and labels Home Assistant already knows.
 
 ![Three phones: a room with temperature curve and devices, the home page, and the energy page](docs/hero.webp)
 
@@ -18,7 +18,7 @@ works.
   relevant change causes exactly one. The browser test checks both on every run.
 - **English and German**, following your Home Assistant profile, including its number and time format.
 
-It is dark only, made for a phone held upright, and has no visual editor.
+It is dark only and has no visual editor. `hearth-page` is made for a phone held upright, `hearth-desk` for a window at least 1,100 pixels wide.
 
 ## Screenshots
 
@@ -31,6 +31,23 @@ The house in these pictures is made up, and so are the drawn camera images.
 | ![More page with batteries, system and every device by room](docs/more.webp) | ![To-do list with completed items](docs/shop.webp) | ![Conversation with a Home Assistant agent](docs/talk.webp) |
 | **An alarm takes over** | **Batteries** | **System** |
 | ![Home page with a water leak alarm above the bar](docs/alarm.webp) | ![Weak batteries first](docs/batteries.webp) | ![Offline devices, updates and temperatures](docs/system.webp) |
+
+## On the desktop
+
+![Desktop page: rail on the left, a column with calendar, garden, office and energy, four cameras and all rooms](docs/desk.webp)
+
+`custom:hearth-desk` takes the same configuration as the phone page. Everything is on one screen, and nothing changes its place when the
+window gets narrower. On a large monitor the page grows by up to a quarter instead of getting wider. Pages open next to the rail,
+and the rail stays usable while one is open.
+
+| Cameras with a timeline | 3D printer |
+|:---:|:---:|
+| ![Live view with a timeline of the day, all cameras and the alerts below](docs/desk-camera.webp) | ![The part growing layer by layer, with controls, temperatures and filament](docs/desk-printer.webp) |
+
+- **Drag the timeline to any moment of the day.** Near an alert it snaps to the alert, in a gap it jumps to the next recording.
+  The live view stays in the corner.
+- **The part on the printer page comes from the print file** that the Bambu Lab integration keeps, and grows with the current layer.
+  Drag to turn it, click the camera to swap both.
 
 ## Installation
 
@@ -76,6 +93,7 @@ All of these are optional. Without them the matching part simply does not appear
 | [Run Timer](https://github.com/martinhoess/run_timer) | turn off in 30 minutes, turn on in 2 hours, for every device that has an entry |
 | [Confirm Switch](https://github.com/martinhoess/confirm_switch) | shows when a switch with a run time turns itself off |
 | [Frigate](https://github.com/blakeblackshear/frigate-hass-integration) | clips, filters by person, vehicle, doorbell or motion, and a dot on cameras with alerts you have not seen |
+| [Bambu Lab](https://github.com/greghesp/ha-bambulab) | the printer page on the desktop. The 3D view needs its print cache, set it to at least one file |
 | [Battery Notes](https://github.com/andrew-codechimp/HA-Battery-Notes) | battery type, date of the last replacement, and a button to record a new one |
 
 ## Configuration
@@ -119,6 +137,7 @@ options:                      # per device, and also the order inside a room
 | `workday` | show the button Monday to Friday only, and not while one of these calendars is on |
 | `low`, `high` | readings below `low` turn yellow. In the room box, readings from `high` up light up in their color |
 | `months` | show it in the room box only from the first to the last month, `[10, 3]` is October to March |
+| `power` | power sensor for the device page, needed when it belongs to another device or when the device has several |
 | `timer` | Run Timer sensors, needed only when the switch has no device in Home Assistant |
 
 ### Home page
@@ -155,6 +174,28 @@ grid: sensor.grid_power       # positive: using grid power, negative: feeding in
 
 Calendars take the same colors plus `soft`, and `trim` drops a suffix from their titles. A place in `keys` can also hold a sensor, a tap then shows its history. Rooms without `keys` show their first four devices.
 
+### Desktop
+
+These keys are for `custom:hearth-desk`. All of them are optional.
+
+```yaml
+column: [garden, office]      # rooms in the column on the left, all others go below the cameras in the order of "rooms"
+rooms:
+  - { area: office, keys: [switch.pc, null, fan.office], head: switch.time_clock }     # up to five buttons, and one next to the name
+  - { area: hallway, keys: [] }     # no buttons makes a flat card
+home: { name: Home, icon: home, keys: [switch.all_lights] }     # a card for the whole house
+weather: { entity: weather.home, sensor: sensor.garden_temperature }     # forecast, and your own sensor for the current value
+motion: { camera.door: binary_sensor.door_motion }     # this camera runs live while the sensor is on, and 30 seconds longer
+printer:
+  entity: sensor.printer_print_status     # any entity of the printer, hearth finds the others
+  camera: camera.printer
+  power: sensor.printer_power
+  switch: switch.printer      # shown while nothing prints
+  ams: 3                      # how many are connected, a missing one is reported
+```
+
+Without `keys` a room shows its first five devices. In a narrow window a full row of buttons shows icons only, the name is the tooltip.
+
 ### Pages
 
 Every curve covers the last 24 hours.
@@ -183,7 +224,7 @@ expose_label: expose          # label on entities that appear only on the More p
 ## Try it without Home Assistant
 
 ```bash
-npm install && npm run build && npm run demo     # prints the path of a page you can open in any browser
+npm install && npm run build && npm run demo     # prints the path of a page you can open in any browser, with ?desk for the desktop
 ```
 
 This is the house from the screenshots. You can tap, swipe and dim everything in it.
@@ -200,7 +241,7 @@ This is the house from the screenshots. You can tap, swipe and dim everything in
 
 ```bash
 npm run check && npm test          # types and pure functions
-python3 tools/browser.py           # about 180 checks of taps, swipes and rendering in headless Chrome
+python3 tools/browser.py           # about 400 checks of taps, swipes and rendering in headless Chrome, phone and desktop
 python3 tools/browser.py demo      # renders the pictures in docs/ (needs Pillow)
 ```
 

@@ -7,40 +7,42 @@ import { locale, t } from "../base/text.ts";
 import { icon } from "../base/icon.ts";
 import { type Config, clock, lost } from "../base/ha.ts";
 import { day_start } from "../base/calendar.ts";
-import { type Alarm, type Kind, KINDS, alarm_name, kind_name, clip_path, load_alarms, mark_seen, picture, sign, source_of } from "../base/frigate.ts";
+import { type Alarm, type Kind, KINDS, alarm_name, kind_name, clip_path, plays_hls, load_alarms, mark_seen, picture, sign, source_of } from "../base/frigate.ts";
 
-const BACK = 6;
+export const BACK = 6;
 /** Livebild und Aufnahmen. Die Pfeile wechseln die Kamera, bei einer Aufnahme die Aufnahme. Die Liste gehört immer zur gezeigten Kamera. */
 export class HearthCameras extends HearthElement {
   static override properties = { config: { attribute: false }, entity: {}, past: { state: true }, kind: { state: true }, playing: { state: true }, list: { state: true }, clip: { state: true }, broken: { state: true } };
   declare config: Config; declare entity: string; /** Gewählter Tag. Ohne Angabe heute, das wandert um Mitternacht mit. */ declare past?: Date; declare kind?: Kind; /** Offene Aufnahme. Sie bleibt offen, auch wenn sie nicht mehr in der Liste steht. */ declare playing?: Alarm; declare list?: Alarm[] | null; declare clip?: string; declare broken: boolean;
-  private card?: { entity: string }; private asked = "";
+  protected card?: { entity: string }; protected asked = "";
   constructor() { super(); this.broken = false; new Every(this, 60e3, () => this.load()); }
   protected override watched() { return []; }
   protected override differs(old: typeof this.hass, next: typeof this.hass) { return lost(old.states[this.entity]) !== lost(next.states[this.entity]); }
-  private get source() { return source_of(this.hass, this.entity); }
-  private get shown() { return (this.list ?? []).filter((a) => !this.kind || a.kind === this.kind); }
-  private get date() { return this.past ?? day_start(new Date()); }
-  private at(all: Alarm[]) { return all.findIndex((a) => a.id === this.playing?.id); }
-  private async load() {
+  protected get source() { return source_of(this.hass, this.entity); }
+  protected get shown() { return (this.list ?? []).filter((a) => !this.kind || a.kind === this.kind); }
+  protected get date() { return this.past ?? day_start(new Date()); }
+  protected at(all: Alarm[]) { return all.findIndex((a) => a.id === this.playing?.id); }
+  protected async load() {
     const s = this.source, day = this.date, what = this.entity + +day; this.asked = what; if (!s) { this.list = null; return; }
     const list = await load_alarms(this.hass, s.instance, [s.camera], day).catch(() => null);
     if (this.asked === what) this.list = list ?? this.list ?? null;  // inzwischen andere Kamera oder anderer Tag
   }
-  private go(entity: string, past: Date | undefined) { this.entity = entity; this.past = past; this.live(); this.list = undefined; this.load(); }
-  private shift(days: number) { const day = day_start(this.date, days); this.go(this.entity, +day < +day_start(new Date()) ? day : undefined); }
-  private live = () => { this.playing = this.clip = undefined; this.broken = false; };
-  private async play(a: Alarm) {
+  protected go(entity: string, past: Date | undefined) { this.entity = entity; this.past = past; this.live(); this.list = undefined; this.load(); }
+  protected shift(days: number) { const day = day_start(this.date, days); this.go(this.entity, +day < +day_start(new Date()) ? day : undefined); }
+  protected live = () => { this.playing = this.clip = undefined; this.broken = false; };
+  protected async play(a: Alarm) {
     const s = this.source; if (!s) return;
     this.playing = a; this.clip = undefined; this.broken = false;
     if (!a.seen) mark_seen(this.hass, s.instance, a.id).then(() => { this.list = this.list?.map((x) => (x.id === a.id ? { ...x, seen: true } : x)); }, () => {});
-    const url = await sign(this.hass, clip_path(s.instance, a)).catch(() => undefined);
+    const url = await sign(this.hass, clip_path(s.instance, a, plays_hls())).catch(() => undefined);
     if (this.playing === a) { this.clip = url; this.broken = !url; }
   }
-  private step(n: number) {
+  protected step(n: number) {
     const all = this.shown, at = this.at(all), cams = this.config.cameras;
     if (!this.playing) this.go(cams[(cams.indexOf(this.entity) + n + cams.length) % cams.length], this.past); else if (!all.length) this.live(); else this.play(all[at < 0 ? 0 : (at + n + all.length) % all.length]);
   }
+  /** Dasselbe Objekt, solange die Kamera dieselbe ist, sonst finge das Livebild bei jedem Zeichnen neu an. */
+  protected live_card() { if (this.card?.entity !== this.entity) this.card = { type: "picture-entity", entity: this.entity, camera_view: "live", show_name: false, show_state: false, fit_mode: "cover", tap_action: { action: "more-info" } } as { entity: string }; return this.card; }
   static override styles = [shared, css`
     .stage { position: sticky; inset-block-start: -4px; z-index: 1; block-size: 232px; border-radius: var(--h-r-card); overflow: hidden; background: #2b2f30; box-shadow: 0 0 0 8px var(--h-sheet); }
     .stage hearth-embed { block-size: 100%; } video { inline-size: 100%; block-size: 100%; object-fit: contain; background: #000; display: block; }
@@ -63,10 +65,9 @@ export class HearthCameras extends HearthElement {
   `];
   protected override render() {
     const h = this.hass, s = this.source, all = this.shown, at = this.at(all), a = this.playing, off = lost(h.states[this.entity]);
-    if (this.card?.entity !== this.entity) this.card = { type: "picture-entity", entity: this.entity, camera_view: "live", show_name: false, show_state: false, fit_mode: "cover", tap_action: { action: "more-info" } } as { entity: string };
     return html`<div class="stack"><div class="stage">
         ${a ? html`${this.clip ? html`<video playsinline autoplay muted controls .muted=${true} src=${this.clip} @error=${() => { this.broken = true; }}></video>` : nothing}${this.broken ? html`<p>${t("Diese Aufnahme lässt sich hier nicht abspielen.")}</p>` : nothing}`
-          : off ? html`<p>${t("Die Kamera ist gerade nicht erreichbar.")}</p>` : html`<hearth-embed data-hass fill .config=${this.card}></hearth-embed>`}
+          : off ? html`<p>${t("Die Kamera ist gerade nicht erreichbar.")}</p>` : html`<hearth-embed data-hass fill .config=${this.live_card()}></hearth-embed>`}
         <div class="tag">${a ? html`<b>${icon(KINDS[a.kind].icon)}${clock(new Date(a.start))}</b>${at < 0 ? nothing : html`<b>${at + 1}/${all.length}</b>`}` : html`<b class="on">Live</b>`}</div>
         <button type="button" class="arrow left" aria-label=${a ? t("Vorige Aufnahme") : t("Vorige Kamera")} @click=${() => this.step(-1)}>${icon("chevron-left")}</button><button type="button" class="arrow right" aria-label=${a ? t("Nächste Aufnahme") : t("Nächste Kamera")} @click=${() => this.step(1)}>${icon("chevron-right")}</button></div>
       ${!s ? nothing : html`<div class="bar days"><button type="button" aria-pressed=${!this.past} @click=${() => this.past && this.go(this.entity, undefined)}>${t("Heute")}</button>

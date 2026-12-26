@@ -105,7 +105,7 @@ export class Swipe {
       if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - f.y)) return undefined;
       this.moved = true; try { el.setPointerCapture(e.pointerId); } catch { /* Zeiger schon weg */ }
     }
-    return (dx / el.clientWidth) * 100;
+    return (dx / el.getBoundingClientRect().width) * 100;  // auch unter „zoom“ dieselbe Einheit wie clientX
   }
   /** Beendet das Wischen. `true`, wenn überhaupt eins begonnen hatte (nicht abgebrochen). */
   up(): boolean { const active = !!this.from; this.from = undefined; return active; }

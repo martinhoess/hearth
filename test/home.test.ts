@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { config, make_hass } from "./fixture.ts";
 import { in_season, done_percent, flow_of, is_workday, key_shown, left_text, running_now, until_text } from "../src/base/home.ts";
-import { day_name, load_week, on_day, to_entry } from "../src/base/calendar.ts";
+import { by_day, day_name, load_week, on_day, to_entry } from "../src/base/calendar.ts";
+import { ticks } from "../src/base/chart.ts";
 
 const s = (state: string, unit?: string) => ({ entity_id: "x", state, attributes: { unit_of_measurement: unit } });
 test("Restzeit aus jeder Einheit, sonst leer", () => {
@@ -50,6 +51,16 @@ test("Termine je Tag: Ende gehört nicht dazu, Mehrtägiges steht an jedem Tag",
   const names = (d: Date, now: Date) => on_day(list, d, now).map((e) => e.title);
   assert.deepEqual(names(day, new Date(2026, 0, 12, 7)), ["lang", "heute", "früh"]); assert.deepEqual(names(day, new Date(2026, 0, 12, 10)), ["lang", "heute"]); assert.deepEqual(names(new Date(2026, 0, 13), new Date(2026, 0, 12, 7)), ["lang"]);
   assert.equal(list[2].start.getHours(), 0); assert.equal(list[3].all_day, false);
+});
+test("Tage mit Terminen: heute immer, leere Tage nie, Mehrtägiges einmal mit Ende", () => {
+  const at = (h: number, d = 12) => new Date(2026, 0, d, h).toISOString(), list = [all("vorbei", "2026-01-11", "2026-01-12"), all("lang", "2026-01-10", "2026-01-14"), to_entry({ summary: "früh", start: { dateTime: at(8) }, end: { dateTime: at(9) } }, cal), all("Mittwoch", "2026-01-14", "2026-01-15"), all("spät", "2026-01-20", "2026-01-21")];
+  const show = (l: typeof list, most: number, now: Date) => by_day(l, most, now).map((d) => [d.day.getDate(), ...d.entries.map((e) => e.entry.title + (e.until ? " bis " + e.until.getDate() : ""))]);
+  assert.deepEqual(show(list, 5, new Date(2026, 0, 12, 7)), [[12, "lang bis 13", "früh"], [14, "Mittwoch"], [20, "spät"]]); assert.deepEqual(show(list, 2, new Date(2026, 0, 12, 10)), [[12, "lang bis 13"], [14, "Mittwoch"]]);
+  assert.deepEqual(show(list, 5, new Date(2026, 0, 13, 7)), [[13, "lang"], [14, "Mittwoch"], [20, "spät"]]); assert.deepEqual(show([], 5, day), [[12]]);
+});
+test("Skala: runde Werte, höchstens fünf, alles liegt darin", () => {
+  assert.deepEqual(ticks(0, 1750), [0, 500, 1000, 1500, 2000]); assert.deepEqual(ticks(20, 20), [19, 19.5, 20, 20.5, 21]); assert.deepEqual(ticks(0, 0), [0, 0.5, 1, 1.5, 2]);
+  for (const [lo, hi] of [[-330, 2900], [15, 21], [0, 3], [-12, -4], [0, 11000], [0.2, 0.4], [99, 101]]) { const t = ticks(lo, hi); assert.ok(t.length >= 2 && t.length <= 5 && t[0] <= lo && t.at(-1)! >= hi, `${lo}…${hi}: ${t}`); }
 });
 test("Titel ohne Bildzeichen und Zusatz, Tage in Worten", () => {
   assert.equal(all("🚚 Tonne (privat)", "2026-01-12", "2026-01-13").title, "Tonne"); assert.equal(all("1. Feiertag", "2026-01-12", "2026-01-13").title, "1. Feiertag"); assert.equal(all("", "2026-01-12", "2026-01-13").title, "Termin");

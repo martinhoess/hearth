@@ -6,7 +6,7 @@ context: |
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
   Code identifiers are English; prefer snake_case where the language allows it.
 
-  Projekt: hearth, ein Kartensatz für Home Assistant (Lit, TypeScript, esbuild). fürs iPhone.
+  Projekt: hearth, ein Kartensatz für Home Assistant (Lit, TypeScript, esbuild) für Telefon und Schreibtisch.
   Grundsatz: DRY und KISS. Fertige HA-Karten nehmen, wo sie passen. Daten kommen aus Bereichen, Geräten und Labels von Home Assistant,
   Hausdaten stehen nie im Repo, es soll öffentlich werden können. Origami (AGPL) ist nur Vorbild fürs Aussehen, kein Code daraus.
 

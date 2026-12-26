@@ -18,6 +18,13 @@ export function line_path(v: number[], w: number, h: number, corner = 0, zero = 
   return v.map((x, i) => `${i ? "L" : "M"}${((i / (v.length - 1)) * w).toFixed(1)} ${(h - (x - lo) * f - 2).toFixed(1)}`).join("");
 }
 
+/** Runde Werte für eine Skala, höchstens fünf, `lo` und `hi` liegen darin. */
+export function ticks(lo: number, hi: number): number[] {
+  if (hi - lo < 2) { const mid = (hi + lo) / 2; lo = Math.max(lo >= 0 ? 0 : -Infinity, mid - 1); hi = lo + 2; }
+  const size = 10 ** Math.floor(Math.log10(hi - lo)), step = [0.5, 1, 2, 5, 10].map((x) => x * size).find((x) => Math.ceil(hi / x) - Math.floor(lo / x) <= 4) ?? 10 * size, first = Math.floor(lo / step), last = Math.ceil(hi / step);
+  return Array.from({ length: last - first + 1 }, (_, i) => +((first + i) * step).toFixed(6));
+}
+
 const DAY = 864e5;
 /** Nachts null, denn mancher Zähler bleibt nach Sonnenuntergang auf seinem letzten Wert stehen. `v` deckt die letzten 24 Stunden ab. */
 export function dark_zero(v: number[], rising: number, setting: number, now = Date.now()): number[] {

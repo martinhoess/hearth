@@ -7,7 +7,7 @@ export interface Entity { entity_id: string; device_id?: string | null; area_id?
 export interface Area { area_id: string; name: string; icon?: string | null; temperature_entity_id?: string | null; humidity_entity_id?: string | null }
 export interface Hass {
   /** Sprache der Oberfläche, aus dem Profil */ language?: string; locale?: { time_format?: string; number_format?: string };
-  states: Record<string, State>; entities: Record<string, Entity>; devices: Record<string, { area_id?: string | null; labels?: string[]; name?: string | null; name_by_user?: string | null }>; areas: Record<string, Area>;
+  states: Record<string, State>; entities: Record<string, Entity>; devices: Record<string, { area_id?: string | null; labels?: string[]; name?: string | null; name_by_user?: string | null; via_device_id?: string | null }>; areas: Record<string, Area>;
   callService(domain: string, service: string, data?: object, target?: object): Promise<unknown>;
   callWS<T>(message: object): Promise<T>;
   connection: { subscribeMessage<T>(callback: (message: T) => void, message: object): Promise<() => void> };
@@ -18,11 +18,12 @@ export interface Hass {
  * Abweichungen je Gerät, die HA nicht kennt. `confirm`: zweiter Tipp beim Ausschalten („off“) oder immer („always“). `active`: Entität, die sagt, ob es
  * wirklich läuft, etwa bei einer Waschmaschine an der Steckdose. `short`: Name auf dem schmalen Knopf. `verbs`: was ein Tipp tut, erst fürs Einschalten,
  * dann fürs Ausschalten („Einbuchen“, „Ausbuchen“). `timer`: Sensoren von run_timer, wenn das Gerät in HA kein eigenes Gerät hat. `workday`: Knopf nur Montag bis Freitag, solange keiner dieser Kalender läuft.
- * `low`: Messwert, unter dem ein Sensor auffällt. `high`: ab da leuchtet er im Raumkasten. `months`: erster und letzter Monat, in dem ihn der Raumkasten zeigt, auch über Neujahr.
+ * `power`: Sensor für die Leistung auf der Geräteseite, wenn er an einem anderen Gerät hängt. `low`: Messwert, unter dem ein Sensor auffällt. `high`: ab da leuchtet er im Raumkasten. `months`: erster und letzter Monat, in dem ihn der Raumkasten zeigt, auch über Neujahr.
  */
-export interface Option { active?: string; icon?: string; color?: Color; name?: string; short?: string; group?: string; confirm?: "off" | "always"; labels?: Record<string, string>; verbs?: [string, string]; workday?: string[]; timer?: Timer; low?: number; high?: number; months?: [number, number] }
+export interface Option { active?: string; icon?: string; color?: Color; name?: string; short?: string; group?: string; confirm?: "off" | "always"; labels?: Record<string, string>; verbs?: [string, string]; workday?: string[]; timer?: Timer; power?: string; low?: number; high?: number; months?: [number, number] }
 export type Color = "light" | "heat" | "cool" | "good" | "bad" | "warn" | "plum";
-export interface Room { area: string; icon?: string; light?: string | false; devices?: string[]; /** draußen ist hohe Feuchte kein Warnzeichen */ outdoor?: boolean }
+/** `keys`: Knöpfe auf der Raumkarte am Desktop, höchstens fünf, `null` lässt einen Platz frei; ohne sie die ersten fünf Geräte. `head`: ein Knopf rechts im Kopf der Karte. */
+export interface Room { area: string; icon?: string; light?: string | false; devices?: string[]; keys?: (string | null)[]; head?: string; /** draußen ist hohe Feuchte kein Warnzeichen */ outdoor?: boolean }
 /** Eintrag im Laufbalken. Läuft, wenn die Entität an ist oder in `states` steht. `left`: Restzeit, `until`: Zeitpunkt, `progress`: Prozent, `open`: Pop-up. `url`: öffnet stattdessen eine andere App oder Seite. Statt etwas zu öffnen, drückt ein Tipp mit `press` diese Taste, mit `cancel` bricht der zweite Tipp den nächsten Timer dieser timer_list ab; ist sie leer, läuft nichts. */
 export interface Running { entity: string; name: string; icon: string; color?: Color; states?: string[]; left?: string; until?: string; progress?: string; open?: string; url?: string; press?: string; cancel?: string; alarm?: boolean }
 /** Kalender, der wichtigste zuerst. `home: false` steht nur in der Woche, `trim` fällt am Ende des Titels weg. */
@@ -36,12 +37,18 @@ export interface Energy { now: { entity: string; name: string; icon: string; col
   sums: { name: string; icon: string; color: Color; day: string; month: string; year: string; tomorrow?: string }[] }
 /** Zeilen der Systemseite. Mehrere Entitäten in einer Zeile ergeben eine Spanne. */
 export interface Group { title: string; rows: { name: string; icon: string; entities: string[]; note?: { name: string; entity: string } }[] }
+/** Karte für das ganze Haus am Desktop. */
+export interface Home { name?: string; icon?: string; keys: (string | null)[] }
+/** Vorhersage. `sensor`: eigener Fühler draußen, er steht groß auf der Wetterseite. */
+export interface Weather { entity: string; sensor?: string }
+/** `entity`: eine beliebige Entität des Druckers (bambu_lab), die übrigen findet hearth selbst. `ams`: wie viele angeschlossen sein sollen, ein fehlendes fällt dann auf. */
+export interface Printer { entity: string; camera?: string; /** Sensor für die Leistung */ power?: string; /** Steckdose, steht da, wenn nichts druckt */ switch?: string; ams?: number }
 /** Verweis auf eine andere App oder Seite. */
 export interface Link { name: string; url: string; icon: string }
 export interface Config { rooms: Room[]; /** statt der Sprache im Profil, „de“ oder „en“ */ language?: string; label: string; strip: string[]; options: Record<string, Option>;
   running: Running[]; calendars: Calendar[]; here?: Here; cameras: string[]; grid?: string; map?: Tracker[];
-  energy?: Energy; system: Group[]; /** Gesprächsagent */ agent?: string; /** Liste hinter „Einkauf“, etwa todo.shopping */ shopping?: string; /** Kacheln unter „Mehr“ */ apps: Link[]; /** Knopf oben im Pop-up, je Seite */ links: Record<string, Link>; battery_label: string; important_label: string; expose_label: string }
-export const DEFAULTS: Omit<Config, "rooms"> = { label: "dashboard", strip: [], options: {}, running: [], calendars: [], cameras: [], system: [], apps: [], links: {}, battery_label: "battery", important_label: "important", expose_label: "expose" };
+  energy?: Energy; weather?: Weather; printer?: Printer; /** Desktop: Bereiche in der Spalte neben der Leiste */ column: string[]; /** Desktop: Karte fürs ganze Haus */ home?: Home; /** Melder je Kamera, bei Bewegung läuft sie auf der Startseite live */ motion: Record<string, string>; system: Group[]; /** Gesprächsagent */ agent?: string; /** Liste hinter „Einkauf“, etwa todo.shopping */ shopping?: string; /** Kacheln unter „Mehr“ */ apps: Link[]; /** Knopf oben im Pop-up, je Seite */ links: Record<string, Link>; battery_label: string; important_label: string; expose_label: string }
+export const DEFAULTS: Omit<Config, "rooms"> = { label: "dashboard", strip: [], options: {}, running: [], calendars: [], cameras: [], column: [], motion: {}, system: [], apps: [], links: {}, battery_label: "battery", important_label: "important", expose_label: "expose" };
 
 export const domain = (id: string) => id.slice(0, id.indexOf("."));
 export const lost = (s?: State) => !s || s.state === "unavailable" || s.state === "unknown";

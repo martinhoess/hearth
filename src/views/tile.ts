@@ -24,6 +24,7 @@ export class HearthTile extends HearthElement {
     .go small { font-size: var(--h-xs); color: var(--h-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
     .dot { font-style: normal; margin-inline: 2px; }  /* eng, sonst stößt die Zeile auf schmalen Telefonen an die Symbole */
     .damp { color: var(--h-warn); }
+    :host([plain]) { display: flex; } :host([plain]) .room { flex: 1; block-size: auto; min-block-size: 60px; background: none; border-radius: 0; cursor: ew-resize; } :host([plain]) .active { display: none; } :host([plain]) .go { gap: 5px; block-size: auto; align-self: stretch; } :host([plain]) .go b { font-size: 1rem; } :host([plain]) .go small { font-size: var(--h-s); }
     .active { position: absolute; inset-inline-end: 8px; inset-block-end: 9px; inline-size: 37px; display: flex; flex-flow: row-reverse wrap-reverse; gap: 3px; pointer-events: none; }  /* zwei nebeneinander, von unten rechts aufgefüllt, so bleibt oben Platz für den Namen */
     .active :is(ha-icon, ha-state-icon) { --mdc-icon-size: 17px; color: var(--c); }
   `];

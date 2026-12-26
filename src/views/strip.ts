@@ -8,13 +8,14 @@ import { done_percent, left_text, running_now, until_text } from "../base/home.t
 
 /** Was gerade läuft. Steht fest über der Leiste. Der Platz bleibt auch leer stehen, damit darüber nichts springt. */
 export class HearthStrip extends HearthElement {
-  static override properties = { config: { attribute: false } };
-  declare config: Config; private counting = false; private arm = new Arm(this);
+  static override properties = { config: { attribute: false }, column: { type: Boolean } };
+  declare config: Config; /** Desktop: untereinander, der Platz für drei bleibt frei */ declare column: boolean; private counting = false; private arm = new Arm(this);
   constructor() { super(); new Every(this, 60e3, () => this.requestUpdate(), () => !this.counting); }
   protected override watched() { return this.config.running.flatMap((r) => [r.entity, r.left, r.until, r.progress, r.cancel]).filter((x): x is string => !!x); }
   static override styles = [shared, css`
     :host { block-size: var(--h-row); flex: none; }
     div { display: flex; gap: 8px; }
+    :host([column]) { block-size: calc(3 * 50px + 16px); --h-row: 50px; } :host([column]) div { flex-direction: column; } :host([column]) .run { flex: none; inline-size: 100%; } :host([column]) .tight span { display: block; }
     .run { position: relative; flex: 1 1 0; display: flex; align-items: center; gap: 9px; block-size: var(--h-row); padding-inline: 12px; border-radius: var(--h-r-card); background: var(--h-card); overflow: hidden; text-align: start; color: inherit; text-decoration: none; }
     .run > * { position: relative; }
     .run > i { position: absolute; inset-block: 0; inset-inline-start: 0; background: color-mix(in srgb, var(--c) 38%, transparent); }

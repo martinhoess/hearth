@@ -1,0 +1,58 @@
+# Spec Delta
+
+## Purpose
+
+Die Seite für den Schreibtisch: alles Wichtige ohne Scrollen auf einem großen Monitor und im halben Fenster, bedienbar mit der Maus.
+
+## ADDED Requirements
+
+### Requirement: Aufbau
+Die Desktop-Seite SHALL links eine Leiste zeigen, daneben eine Spalte mit Terminen, den dafür gewählten Räumen, Energie und Laufendem und rechts davon Kameras, die übrigen Räume und das Wetter. Teile ohne Einstellung SHALL sie weglassen.
+
+#### Scenario: Gewählte Räume
+- **WHEN** zwei Bereiche unter `column` stehen
+- **THEN** erscheinen sie in der Spalte und nicht noch einmal rechts (Beleg: `tools/browser.py`, „Spalte“)
+
+#### Scenario: Wenig eingestellt
+- **WHEN** nur `rooms` eingestellt ist
+- **THEN** zeigt die Seite Räume und Leiste ohne Fehler (Beleg: `tools/browser.py`, „Desktop nur mit Räumen“)
+
+### Requirement: Feste Plätze
+Die Teile der Seite SHALL in jeder Fensterbreite ab 1100 Pixel in derselben Reihenfolge und Anordnung stehen und nur ihre Größe ändern.
+
+#### Scenario: Halbes Fenster
+- **WHEN** das Fenster von 1840 auf 1200 Pixel schmaler wird
+- **THEN** stehen alle Karten in derselben Zeile und Spalte wie vorher (Beleg: `tools/browser.py`, „Plätze bleiben“)
+
+#### Scenario: Großer Monitor
+- **WHEN** das Fenster breiter als 1840 Pixel ist
+- **THEN** wächst die Seite höchstens auf das 1,25-Fache und bleibt sonst mittig (Beleg: `tools/browser.py`, „Vergrößerung“)
+
+### Requirement: Raumkarte
+Eine Raumkarte SHALL Licht, Temperatur und Feuchte wie die Raumkachel zeigen und darunter bis zu fünf Geräte in einer Reihe. Reicht die Breite nicht für die Namen, SHALL sie bei mehr als drei Geräten nur die Symbole zeigen und den Namen beim Zeigen mit der Maus.
+
+#### Scenario: Fünf Geräte im halben Fenster
+- **WHEN** eine Karte mit fünf Geräten schmaler als 380 Pixel ist
+- **THEN** stehen alle fünf in einer Reihe ohne Namen, und jeder Knopf nennt seinen Namen als Tooltip (Beleg: `tools/browser.py`, „fünf Knöpfe“)
+
+#### Scenario: Zweiter Tipp
+- **WHEN** ein Gerät mit `confirm: "off"` in der Karte ausgeschaltet wird
+- **THEN** braucht es zwei Klicks wie überall (Beleg: `tools/browser.py`, „Desktop: erst scharf“)
+
+### Requirement: Leiste neben dem Pop-up
+Die Leiste SHALL bei offenem Pop-up bedienbar bleiben. Ein anderer Eintrag SHALL den Inhalt ersetzen, derselbe SHALL das Pop-up schließen.
+
+#### Scenario: Wechsel
+- **WHEN** bei offenem Einkauf der Agent angeklickt wird
+- **THEN** steht dort der Agent ohne „Zurück“, und Schließen leert die Adresse (Beleg: `tools/browser.py`, „Leiste wechselt“)
+
+#### Scenario: Derselbe Eintrag
+- **WHEN** der Eintrag des offenen Pop-ups angeklickt wird
+- **THEN** schließt es (Beleg: `tools/browser.py`, „Leiste schließt“)
+
+### Requirement: Termine in der Spalte
+Die Spalte SHALL heute und die nächsten Tage mit Terminen zeigen, höchstens vier Tage. Ein mehrtägiger Termin SHALL einmal mit seinem letzten Tag dastehen. Ein Klick SHALL sechs Wochen öffnen.
+
+#### Scenario: Mehrtägig
+- **WHEN** ein Termin von Montag bis Donnerstag dauert
+- **THEN** steht er am Montag mit „bis Do“ und dem Datum (Beleg: `test/home.test.ts`, „Tage mit Terminen“)

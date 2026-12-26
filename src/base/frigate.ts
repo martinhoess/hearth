@@ -7,8 +7,8 @@ import { day_start } from "./calendar.ts";
 export type Kind = "person" | "car" | "bell" | "motion";
 export const KINDS: Record<Kind, { name: string; icon: string }> = { person: { name: "Person", icon: "account" }, car: { name: "Fahrzeug", icon: "car" }, bell: { name: "Klingel", icon: "doorbell" }, motion: { name: "Bewegung", icon: "motion-sensor" } };
 export const kind_name = (k: Kind) => t(KINDS[k].name);
-export interface Alarm { id: string; /** Name in Frigate */ camera: string; start: number; end: number; kind: Kind; seen: boolean; picture: string }
-interface Review { id: string; camera: string; start_time: number; end_time?: number | null; has_been_reviewed: boolean; thumb_path?: string; data: { objects?: string[]; sub_labels?: string[]; audio?: string[] } }
+export interface Alarm { id: string; /** Name in Frigate */ camera: string; start: number; end: number; kind: Kind; seen: boolean; picture: string; /** Beschreibung aus Frigate, wenn es eine gibt */ title?: string; /** erkannter Name */ who?: string }
+interface Review { id: string; camera: string; start_time: number; end_time?: number | null; has_been_reviewed: boolean; thumb_path?: string; data: { objects?: string[]; sub_labels?: string[]; audio?: string[]; metadata?: { title?: string } | null } }
 
 export interface Source { instance: string; camera: string }
 const KEY = "hearth-frigate";
@@ -28,7 +28,8 @@ export function kind_of(labels: string[]): Kind {
   return has(/klingel|bell/i) ? "bell" : has(/^person|face/i) ? "person" : has(/^(car|truck|bus|motorcycle|bicycle)/i) ? "car" : "motion";
 }
 export const to_alarm = (r: Review, now = Date.now()): Alarm => ({ id: r.id, camera: r.camera, start: r.start_time * 1000, end: r.end_time ? r.end_time * 1000 : now, seen: r.has_been_reviewed,
-  kind: kind_of([...(r.data.objects ?? []), ...(r.data.sub_labels ?? []), ...(r.data.audio ?? [])]), picture: r.thumb_path?.split("/clips/")[1] ?? "" });
+  kind: kind_of([...(r.data.objects ?? []), ...(r.data.sub_labels ?? []), ...(r.data.audio ?? [])]), picture: r.thumb_path?.split("/clips/")[1] ?? "",
+  title: r.data.metadata?.title || undefined, who: r.data.sub_labels?.find((l) => kind_of([l]) === "motion" && !/melder|motion/i.test(l)) });
 /** Alarme eines Tages, der neueste zuerst. Je nach Fassung antwortet die Integration mit Text statt mit Daten. */
 export async function load_alarms(h: Hass, instance: string, cameras: string[], day: Date, more: object = {}): Promise<Alarm[]> {
   const got = await h.callWS<Review[] | string>({ type: "frigate/reviews/get", instance_id: instance, cameras, severity: "alert", after: +day_start(day) / 1000, before: +day_start(day, 1) / 1000, limit: 200, ...more });
@@ -52,6 +53,29 @@ export function picture(h: Hass, instance: string, a: Alarm): Promise<string | t
   const url = sign(h, `/api/frigate/${instance}/clips/${a.picture}`); let p = pictures.get(url);
   if (!p) pictures.set(url, (p = url.catch(() => nothing))); return p;
 }
-/** Fünf Sekunden davor und danach, denn mancher Alarm dauert nur einen Augenblick. Safari spielt das Format von allein. */
-export const clip_path = (instance: string, a: Alarm) => `/api/frigate/${instance}/vod/${a.camera}/start/${Math.floor(a.start / 1000) - 5}/end/${Math.ceil(a.end / 1000) + 5}/index.m3u8`;
+/** Fünf Sekunden davor und danach, denn mancher Alarm dauert nur einen Augenblick. HLS beginnt sofort, das MP4 setzt Frigate erst zusammen: nur für Browser, die kein HLS kennen. */
+export function clip_path(instance: string, a: Pick<Alarm, "camera" | "start" | "end">, hls = true) {
+  const span = `${a.camera}/start/${Math.floor(a.start / 1000) - 5}/end/${Math.ceil(a.end / 1000) + 5}`; return `/api/frigate/${instance}/` + (hls ? `vod/${span}/index.m3u8` : `recording/${span}`);
+}
+export const plays_hls = () => !!document.createElement("video").canPlayType("application/vnd.apple.mpegurl");
 export const alarm_name = (a: Alarm) => `${kind_name(a.kind)} ${clock(new Date(a.start))}`;
+/** Was zu sehen ist: Beschreibung aus Frigate, sonst Art und erkannter Name. */
+export const alarm_text = (a: Alarm) => a.title ?? kind_name(a.kind) + (a.who ? " " + a.who : "");
+
+export interface Segment { start: number; end: number }
+const GAP = 15e3;
+/** Aufgenommene Abschnitte eines Tages. Frigate legt alle paar Sekunden eine Datei an, was aneinander anschließt, wird eins. Die Datei über Mitternacht kommt mit, zählt hier aber erst ab null Uhr. */
+export async function load_segments(h: Hass, instance: string, camera: string, day: Date): Promise<Segment[]> {
+  type Part = { start_time: number; end_time: number };
+  const got = await h.callWS<Part[] | string>({ type: "frigate/recordings/get", instance_id: instance, camera, after: +day_start(day) / 1000, before: +day_start(day, 1) / 1000 }), all: Segment[] = [], from = +day_start(day), to = +day_start(day, 1);
+  for (const p of (typeof got === "string" ? (JSON.parse(got) as Part[]) : got).sort((a, b) => a.start_time - b.start_time)) {
+    const last = all.at(-1), start = Math.max(from, p.start_time * 1000), end = Math.min(to, p.end_time * 1000); if (end <= start) continue;
+    if (last && start - last.end <= GAP) last.end = Math.max(last.end, end); else all.push({ start, end });
+  }
+  return all;
+}
+/** Ab hier gibt es etwas zu sehen: die Stelle selbst oder der Anfang des nächsten Abschnitts. */
+export function next_recorded(all: Segment[], at: number): number | undefined { const s = all.find((x) => x.end > at); return s && Math.max(s.start, at); }
+/** Minute auf der Uhr und zurück, auch am Tag der Zeitumstellung. Was am Vortag begann, steht mit `day` bei null Uhr. */
+export const minute_of = (at: number, day?: Date) => { if (day && at < +day_start(day)) return 0; const d = new Date(at); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
+export const time_at = (day: Date, minute: number) => +new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minute);

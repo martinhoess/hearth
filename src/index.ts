@@ -19,10 +19,15 @@ import "./views/agent.ts";
 import "./views/list.ts";
 import "./views/map.ts";
 import "./views/cameras.ts";
+import "./views/weather.ts";
+import "./views/card.ts";
+import "./views/rail.ts";
 import "./page.ts";
+import "./desk.ts";
 import { stats } from "./base/element.ts";
 
 declare const __VERSION__: string;
 const w = window as unknown as { customCards?: object[]; hearth?: object };
 w.hearth = { version: __VERSION__, stats };
-(w.customCards ??= []).push({ type: "hearth-page", name: "Hearth", description: "A whole phone dashboard in one card, built from your areas and labels.", documentationURL: "https://github.com/martinhoess/hearth" });
+const documentationURL = "https://github.com/martinhoess/hearth";
+(w.customCards ??= []).push({ type: "hearth-page", name: "Hearth", description: "A whole phone dashboard in one card, built from your areas and labels.", documentationURL }, { type: "hearth-desk", name: "Hearth Desk", description: "The same dashboard for a desktop monitor.", documentationURL });
