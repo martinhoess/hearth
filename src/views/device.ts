@@ -135,11 +135,11 @@ export class HearthDevice extends HearthElement {
   }
   /** Geplante Schaltung und Zeitknöpfe. Bei einem Schalter stellt der Ring die Laufzeit, übrig bleibt das Einschalten. */
   private plan(on: boolean, plug: boolean) {
-    const id = this.entity, p = this.plan_now, careful = this.careful, o = this.option, back = () => this.dispatchEvent(new CustomEvent("hearth-back", { bubbles: true, composed: true }));
+    const id = this.entity, p = this.plan_now, careful = this.careful, o = this.option;
     const verb = (on: boolean) => o?.verbs?.[on ? 0 : 1] ?? (on ? t("Einschalten") : t("Ausschalten")), choose = !on && !plug, later = !on && (plug || this.later), service = on ? "off_in" : later ? "on_in" : "extend", title = t("{} in", verb(!on));
     return html`${p ? html`<div class="plan">${icon("timer-outline")}${o?.verbs ? t("{} um {}", verb(p.what === "on"), clock(p.at)) : p.what === "off" ? t("Geht aus um {}", clock(p.at)) : t("Geht an um {}", clock(p.at))}<button type="button" aria-label=${t("Timer löschen")} @click=${() => this.call(id, "run_timer.cancel", { what: p.what })}>${icon("close")}</button></div>` : nothing}
       ${on && plug && !careful ? nothing : html`<div class="panel">${choose ? html`<div class="which"><button type="button" aria-pressed=${!later} @click=${() => { this.later = false; }}>${t("Jetzt an, aus nach")}</button><button type="button" aria-pressed=${later} @click=${() => { this.later = true; }}>${title}</button></div>` : html`<b>${title}</b>`}
-        <div class="pills minutes">${MINUTES.map((m) => { const what = service + m, armed = this.arm.is(what); return html`<button type="button" class=${armed ? "armed" : ""} @click=${() => this.arm.press(what, careful, async () => { if (await (service === "extend" ? this.start(m) : this.call(id, "run_timer." + service, { minutes: m }))) back(); })}>${armed ? t("wirklich?") : m < 60 ? m + " min" : m / 60 + " h"}</button>`; })}</div></div>`}`;
+        <div class="pills minutes">${MINUTES.map((m) => { const what = service + m, armed = this.arm.is(what); return html`<button type="button" class=${armed ? "armed" : ""} @click=${() => this.arm.press(what, careful, () => service === "extend" ? this.start(m) : this.call(id, "run_timer." + service, { minutes: m }))}>${armed ? t("wirklich?") : m < 60 ? m + " min" : m / 60 + " h"}</button>`; })}</div></div>`}`;
   }
 }
 customElements.define("hearth-device", HearthDevice);

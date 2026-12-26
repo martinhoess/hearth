@@ -35,14 +35,14 @@ export class HearthPage extends HearthElement {
     super.connectedCallback(); load_font(); this.speak();
     for (const e of ROUTE_EVENTS) window.addEventListener(e, this.sync);
     window.addEventListener("keydown", this.key);
-    this.addEventListener("keydown", this.held, true); this.addEventListener("hearth-open", this.push as EventListener); this.addEventListener("hearth-swap", this.swap as EventListener); this.addEventListener("hearth-back", this.back); this.addEventListener("hearth-menu", this.menu);
+    this.addEventListener("keydown", this.held, true); this.addEventListener("hearth-open", this.push as EventListener); this.addEventListener("hearth-swap", this.swap as EventListener); this.addEventListener("hearth-menu", this.menu);
     this.sync();
   }
   override disconnectedCallback() {
     super.disconnectedCallback();
     for (const e of ROUTE_EVENTS) window.removeEventListener(e, this.sync);
     window.removeEventListener("keydown", this.key);
-    this.removeEventListener("keydown", this.held, true); this.removeEventListener("hearth-open", this.push as EventListener); this.removeEventListener("hearth-swap", this.swap as EventListener); this.removeEventListener("hearth-back", this.back); this.removeEventListener("hearth-menu", this.menu);
+    this.removeEventListener("keydown", this.held, true); this.removeEventListener("hearth-open", this.push as EventListener); this.removeEventListener("hearth-swap", this.swap as EventListener); this.removeEventListener("hearth-menu", this.menu);
   }
   /** Stapel und Zahl der eigenen Schritte stehen im Verlauf selbst, dann stimmen sie auch nach „vorwärts“ und Neuladen. */
   private get mark(): { stack: string[]; depth: number } | undefined { return history.state?.hearth; }

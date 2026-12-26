@@ -52,6 +52,10 @@ Die Geräteseite SHALL einen Ring für die wichtigste Größe des Geräts zeigen
 - **WHEN** ein Ventilator nur an und aus kann
 - **THEN** zeigt die Seite weder Regler noch Prozentwert (Beleg: `tools/browser.py`, „Ventilator ohne Stufen“)
 
+#### Scenario: Timer gesetzt
+- **WHEN** jemand auf der Geräteseite des Ventilators unter „Ausschalten in“ 30 min antippt
+- **THEN** bleibt die Seite offen und zeigt „Geht aus um …“ (Beleg: `tools/browser.py`, „Timer gesetzt, Seite bleibt offen“)
+
 #### Scenario: Heizung ohne Timer
 - **WHEN** eine Heizung ohne run_timer geöffnet wird
 - **THEN** zeigt die Seite Solltemperatur und Modi, aber keinen Timer (Beleg: `tools/browser.py`, „Heizung ohne Timer“)
