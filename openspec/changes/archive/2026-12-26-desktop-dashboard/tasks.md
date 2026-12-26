@@ -25,4 +25,4 @@
 
 - [x] 4.1 README, Demo-Haus, Bilder und Beschreibung der Karte (Bilder angesehen, nichts Privates)
 - [x] 4.2 Review ohne offene Fehler, `.claude/verify.md` vollständig grün
-- [ ] 4.3 Release und Update im Marketplace (SHA-256 der Anhänge gleich `dist/`, eine Ressource)
+- [x] 4.3 Release und Update im Marketplace (SHA-256 der Anhänge gleich `dist/`, eine Ressource)

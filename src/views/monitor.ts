@@ -88,7 +88,7 @@ export class HearthMonitor extends HearthCameras {
         <div class="group choice">${(Object.keys(KINDS) as Kind[]).map((k) => html`<button type="button" aria-pressed=${this.kind === k} aria-label=${t("Nur {}", kind_name(k))} @click=${() => this.filter(k)}>${icon(KINDS[k].icon)}${kind_name(k)}</button>`)}</div></div>`}
       <hearth-cams data-hass .config=${this.config} current=${this.entity} @pick=${(e: CustomEvent<string>) => this.go(e.detail, this.past)}></hearth-cams>
       ${!s ? nothing : html`<div class="grid">${repeat(all, (x) => x.id, (x) => html`<button type="button" class="item" aria-current=${x.id === a?.id} aria-label=${`${clock(new Date(x.start))} ${alarm_text(x)}${x.seen ? "" : t(", neu")}`} @click=${() => this.pick(x)}><img alt="" loading="lazy" src=${until(picture(h, s.instance, x) ?? nothing, nothing)}><span class="top">${x.seen ? nothing : html`<i class="new-dot"></i>`}${clock(new Date(x.start))}${icon(KINDS[x.kind].icon)}</span><span class="what">${alarm_text(x)}</span></button>`)}
-        ${all.length ? nothing : html`<p class="none">${this.list === undefined ? t("wird geladen …") : this.list === null ? t("Frigate antwortet gerade nicht.") : t("Keine Aufnahmen.")}</p>`}</div>`}</div>`;
+        ${all.length ? nothing : html`<p class="none">${this.list === undefined ? t("wird geladen …") : this.list === null ? t("Frigate antwortet gerade nicht.") : t("Keine Alarme.")}</p>`}</div>`}</div>`;
   }
 }
 customElements.define("hearth-monitor", HearthMonitor);
