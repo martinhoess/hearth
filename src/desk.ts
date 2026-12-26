@@ -27,9 +27,9 @@ export class HearthDesk extends HearthPage {
   static override styles = [...HearthPage.styles, css`
     :host { --h-xs: .8125rem; --h-s: .9375rem; --h-gap: 14px; --h-ring: 400px; inset: 0 auto 0 var(--h-left, 0); inline-size: var(--h-width, 100%); }
     :host([preview]) { inline-size: auto; }
-    .all { position: absolute; inset: 0; zoom: var(--h-zoom, 1); inline-size: min(100%, 1840px); margin-inline: auto; overflow: hidden; }
+    .all { position: absolute; inset: 0; zoom: var(--h-zoom, 1); overflow: hidden; }
     hearth-rail { position: absolute; z-index: 2; inset: 0 auto 0 0; inline-size: 88px; }
-    .frame { inset-inline-start: 88px; max-inline-size: none; margin: 0; }
+    .frame { inset-inline-start: 88px; max-inline-size: 1752px; margin: 0; }  /* die Leiste steht immer am Rand, was übrig ist, bleibt rechts frei */
     .home { display: grid; grid-template-columns: clamp(320px, 26%, 470px) minmax(0, 1fr); align-content: start; gap: 24px; padding: 18px 18px 18px 20px; container-type: size; }
     .side, .main { display: flex; flex-direction: column; gap: var(--h-gap); } .side > * { flex: none; } .side > hearth-power { flex: 1 0 auto; } .side hearth-strip { margin: 0; }
     .rooms { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--h-gap); }

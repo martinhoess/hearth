@@ -26,7 +26,7 @@ Die Teile der Seite SHALL in jeder Fensterbreite ab 1100 Pixel in derselben Reih
 
 #### Scenario: Großer Monitor
 - **WHEN** das Fenster breiter als 1840 Pixel ist
-- **THEN** wächst die Seite höchstens auf das 1,25-Fache und bleibt sonst mittig (Beleg: `tools/browser.py`, „Vergrößerung“)
+- **THEN** wächst die Seite höchstens auf das 1,25-Fache, die Leiste bleibt am linken Rand und der übrige Platz rechts frei (Beleg: `tools/browser.py`, „Vergrößerung“)
 
 ### Requirement: Raumkarte
 Eine Raumkarte SHALL Licht, Temperatur und Feuchte wie die Raumkachel zeigen und darunter bis zu fünf Geräte in einer Reihe. Reicht die Breite nicht für die Namen, SHALL sie bei mehr als drei Geräten nur die Symbole zeigen und den Namen beim Zeigen mit der Maus.
