@@ -4,8 +4,11 @@ import { shared } from "../base/style.ts";
 import { t } from "../base/text.ts";
 import { icon } from "../base/icon.ts";
 import type { Config, Hass } from "../base/ha.ts";
+import { MORE_DESK, PAGES, type Page } from "../base/pages.ts";
 import { LOW, batteries_of, offline_devices } from "../base/problems.ts";
 
+/** „3D-Drucker“ wäre für die schmale Leiste zu lang. */
+const ITEMS: [string, Page][] = [...["shop", "agent", "map"].map((p): [string, Page] => [p, PAGES[p]]), ["printer", { ...PAGES.printer, name: "3D-Druck" }], ["batteries", PAGES.batteries], ["system", PAGES.system], ["more", MORE_DESK]];
 /** Leiste am Desktop. Bleibt bei offenem Pop-up bedienbar: Ein anderer Eintrag wechselt den Inhalt, derselbe schließt. */
 export class HearthRail extends HearthElement {
   static override properties = { config: { attribute: false }, current: {} };
@@ -20,9 +23,9 @@ export class HearthRail extends HearthElement {
     .count { inset-block-start: 9px; inset-inline-start: calc(50% + 8px); }
   `];
   protected override render() {
-    const c = this.config, n = this.counts(this.hass), items: [string, string, string, unknown][] = [["shop", t("Einkauf"), "cart-outline", c.shopping], ["agent", t("Agent"), "creation", c.agent], ["map", t("Karte"), "map-outline", c.map], ["printer", t("3D-Druck"), "printer-3d", c.printer], ["batteries", t("Batterien"), "battery-60", true], ["system", t("System"), "server", true], ["more", t("Geräte"), "view-grid-outline", true]];
-    return html`<nav aria-label=${t("Bereiche")}><button type="button" class="menu" aria-label=${t("Menü von Home Assistant")} title=${t("Menü von Home Assistant")} @click=${() => this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true }))}>${icon("menu")}</button>${items.filter((i) => i[3]).map(([page, name, symbol]) => html`<button type="button" aria-haspopup="dialog" aria-expanded=${this.current === "page/" + page} aria-label=${name + (n[page] ? ", " + n[page] : "")}
-      @click=${() => this.dispatchEvent(new CustomEvent("hearth-swap", { detail: "page/" + page, bubbles: true, composed: true }))}>${icon(symbol)}${name}${n[page] ? html`<span class="count">${n[page]}</span>` : nothing}</button>`)}</nav>`;
+    const c = this.config, n = this.counts(this.hass);
+    return html`<nav aria-label=${t("Bereiche")}><button type="button" class="menu" aria-label=${t("Menü von Home Assistant")} title=${t("Menü von Home Assistant")} @click=${() => this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true }))}>${icon("menu")}</button>${ITEMS.filter(([, p]) => !p.there || p.there(c)).map(([page, { name: title, icon: symbol }]) => { const name = t(title); return html`<button type="button" aria-haspopup="dialog" aria-expanded=${this.current === "page/" + page} aria-label=${name + (n[page] ? ", " + n[page] : "")}
+      @click=${() => this.dispatchEvent(new CustomEvent("hearth-swap", { detail: "page/" + page, bubbles: true, composed: true }))}>${icon(symbol)}${name}${n[page] ? html`<span class="count">${n[page]}</span>` : nothing}</button>`; })}</nav>`;
   }
 }
 customElements.define("hearth-rail", HearthRail);

@@ -1,7 +1,7 @@
 import { css, html, nothing, svg } from "lit";
 import { HearthElement, Arm, Every, Pending } from "../base/element.ts";
 import { shared } from "../base/style.ts";
-import { percent_text, t } from "../base/text.ts";
+import { percent_sign, percent_text, t } from "../base/text.ts";
 import { icon } from "../base/icon.ts";
 import { type Scale, RUN_TIME, linear, run_text } from "../base/scale.ts";
 import type { Pick } from "../blocks/picks.ts";
@@ -35,7 +35,7 @@ export class HearthDevice extends HearthElement {
     this.timer = timer_of(h, id, this.option);
     this.angle = fan ? sibling(h, id, (e) => domain(e.entity_id) === "select" && !e.hidden && /angle/.test(e.translation_key ?? "")) : undefined;
     this.heater = fan ? sibling(h, id, (e) => domain(e.entity_id) === "climate") : undefined;
-    this.run_time = sibling(h, id, (e) => e.platform === "run_timer" && e.translation_key === "default_minutes");
+    this.run_time = this.timer?.usual;
     const watts = (not?: string) => sibling(h, id, (e) => e.entity_id !== not && domain(e.entity_id) === "sensor" && h.states[e.entity_id]?.attributes.device_class === "power"), one = watts();
     this.power = this.option?.power ?? (one && watts(one) ? undefined : one);  // eine Steckdosenleiste hat mehrere, da wäre der erste geraten
   }
@@ -82,12 +82,12 @@ export class HearthDevice extends HearthElement {
     const id = this.entity, a = s.attributes, on = is_on(s), step = Math.max(1, a.percentage_step ?? 1), can = (f: number) => (a.supported_features & f) !== 0;
     const modes = this.modes(s, "preset_mode"), levels = Array.isArray(a.speed_list) && a.speed_list.length > 1 && a.speed_list.length <= 5 ? a.speed_list.length : 0;
     const heat = this.heater ? this.hass.states[this.heater] : undefined, heats = on && heat?.state === "heat" && (heat.attributes.supported_features & TARGET) !== 0, mode = modes.find((m) => m.value === a.preset_mode)?.label ?? "";
-    const set = (percentage: number) => void this.call(id, "fan.set_percentage", { percentage }), share = this.sliding ?? this.shown.show(a.percentage ?? 0);
+    const set = (percentage: number) => void this.call(id, "fan.set_percentage", { percentage }), share = heats ? 0 : this.sliding ?? this.shown.show(a.percentage ?? 0);  // beim Heizen gehört der Ring der Temperatur
     const marks = Array.from({ length: levels }, (_, i) => ({ v: Math.round(((i + 1) * 100) / levels), text: String(i + 1) }));
     return html`${heats ? this.dial(s, this.target(heat!)) : this.dial(s, { look: "fan", color: "cool", big: !on && this.sliding === undefined ? t("aus") : can(FAN.speed) ? percent_text(Math.round(share)) : t("an"), small: mode, label: t("Stärke"), speed: 1.9 - share * 0.014, set,
         scale: can(FAN.speed) ? linear(step, 100, step, marks) : undefined, value: a.percentage || step })}
       ${this.mode_picks(modes, on ? a.preset_mode : undefined, "fan.set_preset_mode", "preset_mode", 1)}
-      ${heats && can(FAN.speed) ? html`<div class="panel"><b>${t("Stärke")}</b><hearth-slider style="--c:var(--h-cool)" unit=" %" label=${t("Stärke")} .min=${step} .step=${step} .value=${a.percentage || step} @commit=${(e: CustomEvent<number>) => set(e.detail)}></hearth-slider></div>` : nothing}
+      ${heats && can(FAN.speed) ? html`<div class="panel"><b>${t("Stärke")}</b><hearth-slider style="--c:var(--h-cool)" unit=${percent_sign()} label=${t("Stärke")} .min=${step} .step=${step} .value=${a.percentage || step} @commit=${(e: CustomEvent<number>) => set(e.detail)}></hearth-slider></div>` : nothing}
       ${can(FAN.oscillate) ? this.swing(a, can(FAN.direction)) : nothing}`;
   }
   /** Wohin er bläst, von oben gesehen. */

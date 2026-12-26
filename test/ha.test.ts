@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { config, make_hass } from "./fixture.ts";
-import { ends_of, temperature_color, degrees, group_of, is_active, is_damp, name_of, plan_of, resolve_room, timer_of } from "../src/base/ha.ts";
+import { ends_of, temperature_color, degrees, group_of, is_active, is_damp, load_timers, name_of, timers_ready, plan_of, resolve_room, timer_of } from "../src/base/ha.ts";
 import { dark_zero, downsample, line_path } from "../src/base/chart.ts";
 import { next_stack } from "../src/base/route.ts";
 
@@ -28,9 +28,15 @@ test("Feuchte warnt drinnen, draußen nicht", () => {
   const s = { entity_id: "x", state: "98", attributes: {} }; assert.equal(is_damp({ area: "a" }, s), true); assert.equal(is_damp({ area: "a", outdoor: true }, s), false); assert.equal(is_damp({ area: "a" }, undefined), false);
 });
 test("Timer hängt am selben Gerät, Vergangenes zählt nicht", () => {
-  const t = timer_of(h, "fan.living"); assert.deepEqual(t, { off: "sensor.fan_living_next_stop", on: "sensor.fan_living_next_start" });
+  const t = timer_of(h, "fan.living"); assert.deepEqual(t, { off: "sensor.fan_living_next_stop", on: "sensor.fan_living_next_start", usual: "number.fan_living_default_run_time" });
   assert.equal(plan_of(h, t)?.what, "off"); assert.equal(plan_of(h, t, Date.now() + 864e5), undefined);
   assert.equal(timer_of(h, "climate.living"), undefined); assert.equal(timer_of(h, "switch.work"), undefined); assert.equal(timer_of(h, "switch.work", config.options["switch.work"])?.on, "sensor.work_next_start");
+});
+test("Zwei Schalter an einem Gerät: Der Timer gehört nur dem, den run_timer nennt", async () => {
+  const g = make_hass(), near = { device_id: g.entities["switch.heater"].device_id, labels: [] }; g.entities["switch.beside"] = { entity_id: "switch.beside", ...near }; assert.equal(timer_of(g, "switch.beside")?.off, "sensor.heater_next_stop", "ohne Auskunft gilt das Gerät");
+  assert.equal(timers_ready(g), false); assert.equal(await load_timers(g), true); assert.equal(timers_ready(g), true); assert.equal(await load_timers(g), false, "nichts Neues"); assert.equal(timer_of(g, "switch.beside"), undefined); assert.equal(timer_of(g, "switch.heater")?.usual, "number.heater_default_run_time");
+  g.callWS = (() => Promise.reject(new Error("unbekannt"))) as never; assert.equal(await load_timers(g), false); assert.equal(timer_of(g, "switch.beside"), undefined, "ein Fehlschlag vergisst nichts");
+  g.callWS = (async () => ({})) as never; assert.equal(await load_timers(g), true); assert.equal(timers_ready(g), false, "HA startet noch");
 });
 test("Farbe der Temperatur, auch in Fahrenheit", () => {
   const s = (state: string, unit_of_measurement: string) => ({ entity_id: "x", state, attributes: { unit_of_measurement } });

@@ -27,7 +27,7 @@ export class HearthMonitor extends HearthCameras {
   protected override async load() {
     const s = this.source, what = this.entity + +this.date, both = super.load(); if (!s) { this.segments = []; return both; }
     if (this.loaded.what === what && (this.past || Date.now() - this.loaded.at < AGAIN)) return both;  // bei Daueraufnahme sind das gut 8000 Zeilen am Tag
-    const got = await load_segments(this.hass, s.instance, s.camera, this.date).catch(() => undefined);
+    const got = await load_segments(this.hass, s.instance, s.camera, this.date, this.loaded.what === what ? this.segments : []).catch(() => undefined);
     if (this.asked === what && got) { this.segments = got; this.loaded = { what, at: Date.now() }; }
     return both;
   }

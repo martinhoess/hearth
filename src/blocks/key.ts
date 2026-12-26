@@ -3,7 +3,8 @@ import { shared } from "../base/style.ts";
 import { percent_text, t } from "../base/text.ts";
 import { icon, state_icon } from "../base/icon.ts";
 import { HearthElement } from "../base/element.ts";
-import { type Config, color_of, is_active, lost, name_of, number, value_of } from "../base/ha.ts";
+import { key_shown } from "../base/home.ts";
+import { type Config, type Hass, color_of, domain, is_active, lost, name_of, number, value_of } from "../base/ha.ts";
 import { HearthSwitch } from "./switch.ts";
 
 const key_css = css`
@@ -43,3 +44,8 @@ export class HearthReading extends HearthElement {
   }
 }
 customElements.define("hearth-key", HearthKey); customElements.define("hearth-reading", HearthReading);
+
+/** Welche der Plätze gerade etwas zeigen. Das hängt auch an Tag, Monat und daran, ob HA die Entität schon kennt: Wer Plätze zeichnet, vergleicht es in `differs`. */
+export const slots = (h: Hass, c: Config, ids: (string | null | undefined)[]) => ids.map((id) => (id && key_shown(h, id, c.options[id]) ? 1 : 0)).join("");
+/** Ein Platz: Messwert, Knopf oder leer. */
+export const slot = (h: Hass, c: Config, id?: string | null) => !id || !key_shown(h, id, c.options[id]) ? html`<span></span>` : domain(id) === "sensor" ? html`<hearth-reading data-hass .entity=${id} .config=${c}></hearth-reading>` : html`<hearth-key data-hass .entity=${id} .config=${c}></hearth-key>`;

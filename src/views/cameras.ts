@@ -2,6 +2,7 @@ import { css, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { until } from "lit/directives/until.js";
 import { HearthElement, Every } from "../base/element.ts";
+import { live_card } from "../blocks/embed.ts";
 import { shared } from "../base/style.ts";
 import { locale, t } from "../base/text.ts";
 import { icon } from "../base/icon.ts";
@@ -30,10 +31,13 @@ export class HearthCameras extends HearthElement {
   }
   protected go(entity: string, past: Date | undefined) { this.entity = entity; this.past = past; this.live(); this.list = undefined; this.load(); }
   protected shift(days: number) { const day = day_start(this.date, days); this.go(this.entity, +day < +day_start(new Date()) ? day : undefined); }
-  protected live = () => { this.playing = this.clip = undefined; this.broken = false; };
+  /** Ohne leere Adresse behält der Browser den Player samt Bild im Speicher, auch wenn das Element längst weg ist. */
+  private eject() { const v = this.renderRoot.querySelector("video"); if (v) { v.removeAttribute("src"); v.load(); } this.clip = undefined; }
+  override disconnectedCallback() { super.disconnectedCallback(); this.live(); }  // HA hängt die Seite nach fünf Minuten im Hintergrund aus und später wieder ein, dann geht es live weiter
+  protected live = () => { this.eject(); this.playing = undefined; this.broken = false; };
   protected async play(a: Alarm) {
     const s = this.source; if (!s) return;
-    this.playing = a; this.clip = undefined; this.broken = false;
+    this.eject(); this.playing = a; this.broken = false;
     if (!a.seen) mark_seen(this.hass, s.instance, a.id).then(() => { this.list = this.list?.map((x) => (x.id === a.id ? { ...x, seen: true } : x)); }, () => {});
     const url = await sign(this.hass, clip_path(s.instance, a, plays_hls())).catch(() => undefined);
     if (this.playing === a) { this.clip = url; this.broken = !url; }
@@ -43,7 +47,7 @@ export class HearthCameras extends HearthElement {
     if (!this.playing) this.go(cams[(cams.indexOf(this.entity) + n + cams.length) % cams.length], this.past); else if (!all.length) this.live(); else this.play(all[at < 0 ? 0 : (at + n + all.length) % all.length]);
   }
   /** Dasselbe Objekt, solange die Kamera dieselbe ist, sonst finge das Livebild bei jedem Zeichnen neu an. */
-  protected live_card() { if (this.card?.entity !== this.entity) this.card = { type: "picture-entity", entity: this.entity, camera_view: "live", show_name: false, show_state: false, fit_mode: "cover", tap_action: { action: this.tap } } as { entity: string }; return this.card; }
+  protected live_card() { if (this.card?.entity !== this.entity) this.card = live_card(this.entity, this.tap); return this.card; }
   static override styles = [shared, css`
     .stage { position: sticky; inset-block-start: -4px; z-index: 1; block-size: 232px; border-radius: var(--h-r-card); overflow: hidden; background: #2b2f30; box-shadow: 0 0 0 8px var(--h-sheet); }
     .stage hearth-embed { block-size: 100%; } video { inline-size: 100%; block-size: 100%; object-fit: contain; background: #000; display: block; }

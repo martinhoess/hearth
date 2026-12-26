@@ -5,15 +5,13 @@ import { load_font, shared, tokens } from "./base/style.ts";
 import { icon } from "./base/icon.ts";
 import { fix_language, t, use_language } from "./base/text.ts";
 import { next_stack } from "./base/route.ts";
-import { type Config, type Room, DEFAULTS, name_of } from "./base/ha.ts";
+import { type Config, type Room, DEFAULTS, load_timers, name_of, timers_ready } from "./base/ha.ts";
+import { PAGES } from "./base/pages.ts";
 import { battery_name } from "./base/problems.ts";
 import { forget } from "./base/memory.ts";
 
 /** „location-changed“ feuert HA bei seiner eigenen Navigation, etwa der Aktion „navigate“. */
 const ROUTE_EVENTS = ["popstate", "hashchange", "location-changed"];
-
-/** Alle Seiten außer Räumen, Geräten und Batterien. */
-const TITLES: Record<string, string> = { week: "Termine", energy: "Energie", agent: "Agent", more: "Mehr", shop: "Einkauf", map: "Karte", batteries: "Batterien", system: "System", weather: "Wetter", printer: "3D-Drucker" };
 
 /** Die Seite: Startseite, Leiste und ein Pop-up für alles. Das Pop-up steht in der Adresse, also geht auch „zurück“ am Gerät. */
 export class HearthPage extends HearthElement {
@@ -48,7 +46,7 @@ export class HearthPage extends HearthElement {
   private get mark(): { stack: string[]; depth: number } | undefined { return history.state?.hearth; }
   private sync = () => {
     const id = /^#press[/](.+)$/.exec(location.hash)?.[1]; if (id) { history.replaceState(history.state, "", location.pathname + location.search); void this.press_link(id); return; }
-    const fresh = next_stack(this.stack, location.hash, Object.keys(TITLES)), known = this.mark?.stack, stack = fresh.length && known?.at(-1) === fresh.at(-1) ? known! : fresh;
+    const fresh = next_stack(this.stack, location.hash, Object.keys(PAGES)), known = this.mark?.stack, stack = fresh.length && known?.at(-1) === fresh.at(-1) ? known! : fresh;
     if (this.closing && stack.length) { this.leave(); return; }  // der erste Eintrag war schon ein Pop-up (Adresse direkt geöffnet)
     this.closing = false;
     if (stack.join() !== (this.shut ? [] : this.stack).join()) this.show(stack);
@@ -91,6 +89,17 @@ export class HearthPage extends HearthElement {
   private held = (e: KeyboardEvent) => { if (e.repeat && e.key === "Enter") e.preventDefault(); };
   private key = (e: KeyboardEvent) => { if (e.key === "Escape" && !this.shut && !document.fullscreenElement) this.close(); };
 
+  private known?: unknown; private again?: number;
+  /** Beim Start von HA kommen die Einträge von run_timer nach und nach: fünf Minuten lang nachfragen, bis alle da sind. */
+  private async ask_timers(left = 10) {
+    clearTimeout(this.again); const changed = await load_timers(this.hass); if (left && !timers_ready(this.hass)) { clearTimeout(this.again); this.again = window.setTimeout(() => void this.ask_timers(left - 1), 30e3); }
+    if (changed) this.hass = { ...this.hass, entities: { ...this.hass.entities } };
+  }
+  /** Wem ein Timer gehört, weiß nur run_timer. Gefragt wird, wenn sich die Entitäten ändern, auch nach einem Neustart. Eine neue Antwort geht einmal an alle Teile. */
+  protected override updated() {
+    super.updated(); const h = this.hass; if (!h || h.entities === this.known) return; this.known = h.entities;
+    void this.ask_timers();
+  }
   static override styles = [tokens, shared, css`
     :host { position: fixed; inset: 0; z-index: 1; background: var(--h-ground); overflow: hidden; }
     :host([preview]) { position: relative; inset: auto; block-size: 640px; }  /* sonst läge die Seite über dem Editor von HA */
@@ -125,6 +134,7 @@ export class HearthPage extends HearthElement {
   }
   /** Am Desktop: Leiste neben allem, breite Seiten, eigene Startseite. */
   protected side(): unknown { return nothing; }
+  protected page_name(page: string) { return PAGES[page].name; }
   protected broad(_path: string) { return false; }
   protected front(open: boolean): unknown {
     const c = this.config;
@@ -139,7 +149,7 @@ export class HearthPage extends HearthElement {
     const h = this.hass, c = this.config, [kind, ref] = [path.slice(0, path.indexOf("/")), path.slice(path.indexOf("/") + 1)];
     const link = c.links[kind === "page" ? ref : path];
     return html`<header>${this.stack.length > 1 ? html`<button type="button" class="key back" aria-label=${t("Zurück")} @click=${this.back}>${icon("chevron-left")}</button>` : nothing}
-        <h2 id="title" tabindex="-1">${kind === "room" ? h.areas[ref]?.name ?? ref : kind === "page" ? t(TITLES[ref]) : kind === "battery" ? battery_name(h, ref) : kind === "camera" ? t("Kameras") : name_of(h, ref, c)}</h2>
+        <h2 id="title" tabindex="-1">${kind === "room" ? h.areas[ref]?.name ?? ref : kind === "page" ? t(this.page_name(ref)) : kind === "battery" ? battery_name(h, ref) : kind === "camera" ? t("Kameras") : name_of(h, ref, c)}</h2>
         ${link ? html`<a class="app" href=${link.url} target="_blank" rel="noopener">${icon(link.icon)}${link.name}</a>` : nothing}
         <button type="button" class="key" aria-label=${t("Schließen")} @click=${this.close}>${icon("close")}</button></header>
       <div class="body">${keyed(path, this.content(kind, ref))}</div>`;
@@ -165,6 +175,7 @@ export class HearthPage extends HearthElement {
       case "batteries": return html`<hearth-batteries data-hass .config=${c}></hearth-batteries>`;
       case "system": return html`<hearth-system data-hass .config=${c}></hearth-system>`;
       case "weather": return c.weather ? html`<hearth-weather data-hass .config=${c}></hearth-weather>` : html`<p>${t("Für das Wetter fehlt „weather“ in der Einstellung der Karte.")}</p>`;
+      case "printer": return html`<p>${t("Die Druckerseite gibt es nur am Desktop.")}</p>`;
       default: return html`<hearth-more data-hass .config=${c}></hearth-more>`;
     }
   }

@@ -2,6 +2,8 @@ import type { Hass } from "../base/ha.ts";
 import { t } from "../base/text.ts";
 
 type Card = HTMLElement & { hass?: Hass; layout?: string; setConfig?(c: object): void };
+/** Livebild einer Kamera als HA-Karte. */
+export const live_card = (entity: string, action = "none") => ({ type: "picture-entity", entity, camera_view: "live", show_name: false, show_state: false, fit_mode: "cover", tap_action: { action } });
 /** Fertige HA-Karte in den Farben von hearth. Mit `fill` füllt sie den Platz, den sie bekommt. HA-Karten entscheiden selbst, wann sie zeichnen, also bekommen sie jeden Stand. */
 export class HearthEmbed extends HTMLElement {
   private _hass?: Hass; private _config?: object; private card?: Card;

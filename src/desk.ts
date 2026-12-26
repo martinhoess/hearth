@@ -2,6 +2,7 @@ import { css, html, nothing } from "lit";
 import { HearthPage } from "./page.ts";
 import { card_keys } from "./views/card.ts";
 import { close_sidebar, hide_sidebar, show_sidebar } from "./base/shell.ts";
+import { MORE_DESK } from "./base/pages.ts";
 import { t } from "./base/text.ts";
 import type { HearthFind } from "./views/find.ts";
 import "./views/find.ts";
@@ -58,6 +59,7 @@ export class HearthDesk extends HearthPage {
     .sheet.fit { block-size: auto; max-block-size: none; } .sheet.broad { inline-size: min(1040px, 100% - 88px); }
   `];
   protected override side() { return html`<hearth-rail data-hass .config=${this.config} .current=${this.shut ? undefined : this.stack[0]}></hearth-rail><hearth-find data-hass .config=${this.config}></hearth-find>`; }
+  protected override page_name(page: string) { return page === "more" ? MORE_DESK.name : super.page_name(page); }
   protected override broad(path: string) { return path.startsWith("camera/") || path === "page/printer"; }
   protected override front(open: boolean) {
     const c = this.config, h = this.hass, card = (r: Room, flat = false) => html`<hearth-card class=${flat ? "flat" : ""} data-hass .room=${r} .config=${c}></hearth-card>`;

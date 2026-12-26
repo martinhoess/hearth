@@ -12,7 +12,7 @@ export interface Hass {
   states: Record<string, State>; entities: Record<string, Entity>; devices: Record<string, { area_id?: string | null; labels?: string[]; name?: string | null; name_by_user?: string | null; via_device_id?: string | null }>; areas: Record<string, Area>;
   callService(domain: string, service: string, data?: object, target?: object): Promise<unknown>;
   callWS<T>(message: object): Promise<T>;
-  connection: { subscribeMessage<T>(callback: (message: T) => void, message: object): Promise<() => void> };
+  connection: { subscribeMessage<T>(callback: (message: T) => void, message: object): Promise<() => void>; addEventListener?(type: "ready", run: () => void): void };
   callApi<T>(method: "GET", path: string): Promise<T>;
   formatEntityAttributeValue?(state: State, attribute: string, value?: unknown): string;
 }
@@ -73,7 +73,7 @@ export function name_of(h: Hass, id: string, c: Pick<Config, "strip" | "options"
   return a && n.endsWith(" " + a) ? n.slice(0, -a.length - 1) : n;
 }
 
-const SWITCHES = ["light", "switch", "fan", "climate"];
+export const SWITCHES = ["light", "switch", "fan", "climate"];
 /** Geräte und Licht eines Raums: ausdrücklich genannt oder über das Label. Versteckte (`hidden_by`) bleiben weg. Reihenfolge wie in `options`, der Rest danach nach Name. Sensoren mit dem Label stehen für sich, sie lassen sich nicht schalten. */
 export function resolve_room(h: Hass, room: Room, c: Pick<Config, "label" | "options" | "strip">): { light?: string; devices: string[]; sensors: string[] } {
   const all = Object.values(h.entities).filter((e) => !e.hidden && e.labels?.includes(c.label) && area_of(h, e.entity_id) === room.area).map((e) => e.entity_id);
@@ -105,11 +105,19 @@ export const sibling = (h: Hass, id: string, match: (e: Entity) => boolean) => {
   const d = h.entities[id]?.device_id;
   return d ? Object.values(h.entities).find((e) => e.device_id === d && match(e))?.entity_id : undefined;
 };
-export interface Timer { off: string; on?: string }
+export interface Timer { off: string; on?: string; /** übliche Laufzeit in Minuten */ usual?: string }
+/** Von run_timer selbst: welche Entität welche Fühler hat. An einem Gerät mit zwei Schaltern ließe sich das sonst nur raten. */
+let runs: Record<string, Record<string, string>> = {}, taken = new Set<string>();
+/** Fragt nach. `true`, wenn sich etwas geändert hat. Ohne Antwort bleibt, was bekannt ist, und sonst gilt, was am selben Gerät hängt. */
+export async function load_timers(h: Hass): Promise<boolean> {
+  const got = await h.callWS<typeof runs>({ type: "run_timer/list" }).catch(() => undefined); if (!got || JSON.stringify(got) === JSON.stringify(runs)) return false;
+  runs = got; taken = new Set(Object.values(got).flatMap((x) => Object.values(x))); return true;
+}
+/** Kennt run_timer schon alle seine Fühler? Kurz nach einem Neustart von HA noch nicht. */
+export const timers_ready = (h: Hass) => Object.values(h.entities).every((e) => e.platform !== "run_timer" || taken.has(e.entity_id));
 export function timer_of(h: Hass, id: string, o?: Option): Timer | undefined {
-  if (o?.timer) return o.timer;
-  const by = (key: string) => sibling(h, id, (e) => e.platform === "run_timer" && e.translation_key === key);
-  const off = by("off_time"); return off ? { off, on: by("on_time") } : undefined;
+  const own = runs[id], by = (key: string) => (own ? own[key] : sibling(h, id, (e) => e.platform === "run_timer" && e.translation_key === key && !taken.has(e.entity_id)));
+  const off = o?.timer?.off ?? by("off_time"); return off ? { off, on: o?.timer ? o.timer.on : by("on_time"), usual: by("default_minutes") } : undefined;
 }
 /** Nächste geplante Schaltung, nur wenn sie noch bevorsteht. */
 export function plan_of(h: Hass, t: Timer | undefined, now = Date.now()): { what: "off" | "on"; at: Date } | undefined {

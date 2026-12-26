@@ -19,7 +19,7 @@ export class HearthSlider extends LitElement {
     this.dispatchEvent(new CustomEvent(type, { detail: v }));
   }
   private down = (e: PointerEvent) => { if (!this.disabled) { this.swipe.down(e); this.start = this.shown; } };
-  private move = (e: PointerEvent) => { const d = this.swipe.move(e); if (d !== undefined) this.send("slide", this.start + (d / 100) * (this.max - this.min)); };
+  private move = (e: PointerEvent) => { const d = this.swipe.move(e); if (d === null) this.pending.clear(); else if (d !== undefined) this.send("slide", this.start + (d / 100) * (this.max - this.min)); };
   private up = (e: PointerEvent) => {
     if (!this.swipe.up()) return;
     const box = (e.currentTarget as HTMLElement).getBoundingClientRect();

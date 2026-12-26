@@ -22,7 +22,7 @@ Ein Raum SHALL Name, Symbol, Temperatur und Feuchte aus dem Bereich und Licht un
 - **THEN** steht er auf der Raumseite unter seiner Gruppe mit Balken und Warnfarbe (Beleg: `tools/browser.py`, „Messwert auf der Raumseite“)
 
 ### Requirement: Geräteseite nach Fähigkeit
-Die Geräteseite SHALL einen Ring für die wichtigste Größe des Geräts zeigen: Stärke beim Ventilator, Solltemperatur beim Heizen, Laufzeit bei einem Schalter mit run_timer. Die Mitte SHALL schalten. Darunter SHALL sie nur Bedienelemente zeigen, die das Gerät meldet, und den Timer nur bei einem Eintrag von run_timer.
+Die Geräteseite SHALL einen Ring für die wichtigste Größe des Geräts zeigen: Stärke beim Ventilator, Solltemperatur beim Heizen, Laufzeit bei einem Schalter mit run_timer. Die Mitte SHALL schalten. Darunter SHALL sie nur Bedienelemente zeigen, die das Gerät meldet, und den Timer nur bei einem Eintrag von run_timer. Hängen an einem Gerät mehrere Schalter, SHALL der Timer nur bei dem stehen, zu dem run_timer ihn zählt.
 
 #### Scenario: Ring ziehen
 - **WHEN** der Ring gezogen wird
@@ -55,6 +55,14 @@ Die Geräteseite SHALL einen Ring für die wichtigste Größe des Geräts zeigen
 #### Scenario: Timer gesetzt
 - **WHEN** jemand auf der Geräteseite des Ventilators unter „Ausschalten in“ 30 min antippt
 - **THEN** bleibt die Seite offen und zeigt „Geht aus um …“ (Beleg: `tools/browser.py`, „Timer gesetzt, Seite bleibt offen“)
+
+#### Scenario: Zwei Schalter an einem Gerät
+- **WHEN** nur einer von zwei Schaltern eines Geräts einen Eintrag in run_timer hat
+- **THEN** zeigt der andere keinen Timer (Beleg: `test/ha.test.ts`, „Zwei Schalter an einem Gerät“)
+
+#### Scenario: Lüfter heizt
+- **WHEN** ein Lüfter mit Heizung heizt und jemand am Ring die Solltemperatur einstellt
+- **THEN** bleibt der neue Wert stehen, bis das Gerät antwortet (Beleg: `tools/browser.py`, „Solltemperatur bleibt stehen“)
 
 #### Scenario: Heizung ohne Timer
 - **WHEN** eine Heizung ohne run_timer geöffnet wird

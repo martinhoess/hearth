@@ -3,13 +3,13 @@ import { Arm, Every, HearthElement } from "../base/element.ts";
 import { shared } from "../base/style.ts";
 import { clock, t } from "../base/text.ts";
 import { icon } from "../base/icon.ts";
-import { type Config, type Hass, lost, number } from "../base/ha.ts";
-import { left_text } from "../base/home.ts";
+import { type Config, type Hass, lost, number, value_of } from "../base/ha.ts";
+import { left_text, watts } from "../base/home.ts";
 import type { Shape } from "../base/gcode.ts";
 import { type Ams, ams_of, load_shape, printer_parts, printer_watch } from "../base/printer.ts";
 import { readings, readings_css } from "../blocks/readings.ts";
 import { stage_css } from "../blocks/stage.ts";
-import "../blocks/embed.ts";
+import { live_card } from "../blocks/embed.ts";
 import "../blocks/row.ts";
 import { can_draw } from "../blocks/solid.ts";
 
@@ -40,7 +40,7 @@ export class HearthPrinter extends HearthElement {
     this.name = name; this.busy = busy; void this.load();
   }
   private view(layer: number) { this.look = layer; clearTimeout(this.timer); this.timer = window.setTimeout(() => { this.look = undefined; }, LOOK_FOR); }
-  private live_card(id: string) { return (this.card ??= { type: "picture-entity", entity: id, camera_view: "live", show_name: false, show_state: false, fit_mode: "cover", tap_action: { action: "none" } }); }
+  private live_card(id: string) { return (this.card ??= live_card(id)); }
   static override styles = [shared, stage_css, readings_css, css`
     .stack { gap: 12px; } .stage { aspect-ratio: 16 / 10; max-block-size: 62cqb; } .head b { font-size: 5.5rem; } .head b i { font-style: normal; font-size: 2.25rem; margin-inline-start: 6px; color: var(--h-soft); letter-spacing: 0; }
     .layer { position: absolute; z-index: 1; inset: auto 30px 16px; display: grid; grid-template-columns: 1fr auto; font-size: var(--h-s); color: var(--h-soft); } .layer span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -59,10 +59,10 @@ export class HearthPrinter extends HearthElement {
       <div>${spools.map((s) => html`<span class="spool ${s.active && this.busy ? "on" : ""}" style="--f:${s.color ?? "transparent"}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" class="rim"/><circle cx="24" cy="24" r="14.5" class="fil"/><circle cx="24" cy="24" r="6" class="hub"/></svg><small>${s.type}</small></span>`)}</div></section>`;
   }
   protected override render() {
-    const h = this.hass, own = this.own, e = printer_parts(h, own.entity), s = (key: string) => h.states[e[key] ?? ""], num = (key: string) => (lost(s(key)) || isNaN(+s(key)!.state) ? undefined : +s(key)!.state), state = s("print_status")?.state ?? "unavailable", busy = this.busy;
+    const h = this.hass, own = this.own, e = printer_parts(h, own.entity), s = (key: string) => h.states[e[key] ?? ""], num = (key: string) => value_of(s(key)), state = s("print_status")?.state ?? "unavailable", busy = this.busy;
     const feed = ams_of(h, own.entity, own.ams), color = feed.flatMap((a) => a?.spools ?? []).find((x) => x.active)?.color, shape = busy ? this.shape : undefined, layers = shape?.ends.length ?? num("total_layers") ?? 0, layer = this.look ?? num("current_layer") ?? 0;
     const end = s("end_time"), left = left_text(s("remaining_time")), usable = (key: string) => !!s(key) && s(key)!.state !== "unavailable", press = (key: string) => this.call(e[key]!, "button.press"), armed = this.arm.is("stop"), speed = s("printing_speed"), light = s("chamber_light"), cam = own.camera && !lost(h.states[own.camera]) ? own.camera : undefined, part = !!shape && !(this.swapped && cam);
-    const temp = (key: string, symbol: string, name: string) => (num(key) === undefined ? [] : [{ icon: symbol, name, text: number(num(key)!, 0) + "°" }]), watt = own.power && !lost(h.states[own.power]) ? [{ icon: "lightning-bolt", name: t("Leistung"), text: number(+h.states[own.power].state, 0) + " W" }] : [], values = [...temp("nozzle_temp", "printer-3d-nozzle", t("Düse")), ...temp("bed_temp", "radiator", t("Bett")), ...temp("chamber_temp", "thermometer", t("Druckraum")), ...watt];
+    const temp = (key: string, symbol: string, name: string) => (num(key) === undefined ? [] : [{ icon: symbol, name, text: number(num(key)!, 0) + "°" }]), watt = own.power && !lost(h.states[own.power]) ? [{ icon: "lightning-bolt", name: t("Leistung"), text: watts(value_of(h.states[own.power])) }] : [], values = [...temp("nozzle_temp", "printer-3d-nozzle", t("Düse")), ...temp("bed_temp", "radiator", t("Bett")), ...temp("chamber_temp", "thermometer", t("Druckraum")), ...watt];
     const small = (label: string, note: string) => html`<button type="button" aria-label=${label} @click=${() => { this.swapped = !this.swapped; }}><em>${note}</em></button>`;
     return html`<div class="stack"><div class="stage" style="--c:${color ?? "#f98c36"};--p:${layers ? (Math.min(layer, layers) / layers) * 100 : 0}%">
         ${cam ? html`<div class="shot ${part ? "small" : ""}"><hearth-embed data-hass fill .config=${this.live_card(cam)}></hearth-embed>${part ? small(t("Kamera groß zeigen"), "Live") : nothing}</div>` : nothing}

@@ -66,14 +66,22 @@ Der Raumkasten SHALL den aktuellen Raum mit höchstens vier Knöpfen an festen P
 
 #### Scenario: Freier Tag
 - **WHEN** Wochenende ist oder einer der genannten Kalender läuft
-- **THEN** bleibt der Platz des Knopfs leer, außer er ist an (Beleg: `test/home.test.ts`, „Arbeitstag“)
+- **THEN** bleibt der Platz des Knopfs leer, außer er ist an, auch wenn die Seite über Mitternacht offen war (Beleg: `test/home.test.ts`, „Arbeitstag“; `tools/browser.py`, „Samstag“)
 
 ### Requirement: Kameras
-Die Startseite SHALL Standbilder ohne Beschriftung zeigen und sie nur erneuern, solange die Seite sichtbar und kein Pop-up offen ist.
+Die Startseite SHALL Standbilder ohne Beschriftung zeigen und sie nur erneuern, solange die Seite sichtbar und kein Pop-up offen ist. Die Bilder SHALL sie nicht auf der Platte zwischenspeichern und höchstens 480 px hoch anfordern, am Desktop 720. Steht für eine Kamera ein Melder in `motion`, SHALL sie bei Bewegung live laufen, aber nie in einem verdeckten Tab.
 
 #### Scenario: Pop-up offen
 - **WHEN** ein Pop-up offen ist
 - **THEN** lädt keine Kamera ein neues Bild (Beleg: `tools/browser.py`, „Kameras ruhen“)
+
+#### Scenario: Ein ganzer Tag offen
+- **WHEN** die Startseite den Tag über offen steht
+- **THEN** kommt jedes Bild am Zwischenspeicher vorbei und in dieser Größe (Beleg: `tools/browser.py`, „Kamerabilder am Zwischenspeicher vorbei“)
+
+#### Scenario: Bewegung bei verdecktem Tab
+- **WHEN** der Melder anspringt, während ein anderer Tab vorn liegt
+- **THEN** startet das Livebild erst, wenn die Seite wieder zu sehen ist (Beleg: `tools/browser.py`, „verdeckter Tab“)
 
 ### Requirement: Leiste
 Die Leiste SHALL den Blitz rot bei Netzbezug und grün bei Einspeisung zeigen und nur beim Wechsel neu zeichnen.

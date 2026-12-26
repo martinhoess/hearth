@@ -131,7 +131,7 @@ options:                      # per device, and also the order inside a room
 | `short` | name on the narrow buttons of the room box |
 | `group` | heading on the room page |
 | `labels` | names for the modes of a fan or thermostat |
-| `confirm` | `"off"`: two taps to turn off. `"always"`: two taps for every switch and every timer. A plug listed here without `confirm` turns off with one tap |
+| `confirm` | `"off"`: two taps to turn off. `"always"`: two taps to turn on, turn off or set a timer. Clearing a timer, modes, sliders and the lamp on a room tile still take one. A plug listed here without `confirm` turns off with one tap |
 | `active` | entity that says whether the appliance behind a plug is really running |
 | `verbs` | what a tap does, first for turning on, then for turning off |
 | `workday` | show the button Monday to Friday only, and not while one of these calendars is on |
@@ -185,7 +185,7 @@ rooms:
   - { area: hallway, keys: [] }     # no buttons makes a flat card
 home: { name: Home, icon: home, keys: [switch.all_lights] }     # a card for the whole house
 weather: { entity: weather.home, sensor: sensor.garden_temperature }     # forecast, and your own sensor for the current value
-motion: { camera.door: binary_sensor.door_motion }     # this camera runs live while the sensor is on, and 30 seconds longer
+motion: { camera.door: binary_sensor.door_motion }     # this camera runs live while the sensor is on, and 30 seconds longer, on the phone too
 printer:
   entity: sensor.printer_print_status     # any entity of the printer, hearth finds the others
   camera: camera.printer

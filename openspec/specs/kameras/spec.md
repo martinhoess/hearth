@@ -7,7 +7,7 @@ Die Kameraseite mit Livebild und Aufnahmen aus Frigate und der Punkt für ungese
 ## Requirements
 
 ### Requirement: Kameraseite
-Die Kameraseite SHALL genau ein Bild zeigen, live oder eine Aufnahme, und darunter die Alarme der gezeigten Kamera an diesem Tag.
+Die Kameraseite am Telefon SHALL genau ein Bild zeigen, live oder eine Aufnahme, und darunter die Alarme der gezeigten Kamera an diesem Tag.
 
 #### Scenario: Pfeile
 - **WHEN** live ein Pfeil angetippt wird

@@ -1,22 +1,19 @@
 /** Was die Suche am Desktop findet: Räume, eigene Seiten und Entitäten, hinter „>“ die Aktionen. */
-import { type Config, type Hass, all_devices, area_of, domain, name_of } from "./ha.ts";
+import { type Config, type Hass, SWITCHES, all_devices, area_of, domain, name_of } from "./ha.ts";
+import { MORE_DESK, PAGES } from "./pages.ts";
 import { locale, t } from "./text.ts";
 
 export type Deed = { open: string } | { info: string } | { path: string } | { service: string; done: string; careful?: boolean };
 export interface Item { key: string; name: string; /** steht leiser daneben: Raum oder Art */ detail: string; icon?: string; deed: Deed; /** Entität, deren Zustand rechts steht */ entity?: string; /** woran man es noch findet */ more: string; /** Diagnose und Einstellungen: weiter hinten */ minor?: boolean }
 
-const DEVICES = ["light", "switch", "fan", "climate"];
-/** Seiten von hearth, so weit sie eingerichtet sind: Titel, Symbol und die Einstellung, an der sie hängen. */
-const PAGES = (c: Config): [string, string, string, unknown][] => [["shop", t("Einkauf"), "cart-outline", c.shopping], ["agent", t("Agent"), "creation", c.agent], ["map", t("Karte"), "map-outline", c.map], ["printer", t("3D-Drucker"), "printer-3d", c.printer], ["weather", t("Wetter"), "weather-partly-cloudy", c.weather], ["week", t("Termine"), "calendar", c.calendars.length], ["energy", t("Energie"), "lightning-bolt", c.energy], ["batteries", t("Batterien"), "battery-60", true], ["system", t("System"), "server", true], ["more", t("Geräte"), "view-grid-outline", true]];
-
 /** Alles, was ohne „>“ zu finden ist. Eigene Geräte stehen vorn, sie sind auch ohne Suchtext zu sehen. */
 export function places_of(h: Hass, c: Config): { items: Item[]; first: Set<string> } {
   const own = new Set(all_devices(h, c).flatMap(([, ids]) => ids)), items: Item[] = [];
   for (const r of c.rooms) if (h.areas[r.area]) items.push({ key: "room/" + r.area, name: h.areas[r.area].name, detail: t("Raum"), icon: h.areas[r.area].icon ?? "door", deed: { open: "room/" + r.area }, more: "" });
-  for (const [page, name, icon, there] of PAGES(c)) if (there) items.push({ key: "page/" + page, name, detail: t("Seite"), icon, deed: { open: "page/" + page }, more: page });
+  for (const [page, { name, icon, there }] of Object.entries({ ...PAGES, more: MORE_DESK })) if (!there || there(c)) items.push({ key: "page/" + page, name: t(name), detail: t("Seite"), icon, deed: { open: "page/" + page }, more: page });
   for (const id of Object.keys(h.states)) {
     const e = h.entities[id]; if (e?.hidden) continue;
-    const camera = c.cameras.includes(id), open = camera ? "camera/" + id : DEVICES.includes(domain(id)) ? "device/" + id : undefined;
+    const camera = c.cameras.includes(id), open = camera ? "camera/" + id : SWITCHES.includes(domain(id)) ? "device/" + id : undefined;
     items.push({ key: id, name: name_of(h, id, c), detail: h.areas[area_of(h, id) ?? ""]?.name ?? "", icon: c.options[id]?.icon, deed: open ? { open } : { info: id }, entity: id, more: id, minor: !!e?.entity_category });
   }
   return { items, first: new Set([...own, ...c.rooms.map((r) => "room/" + r.area)]) };

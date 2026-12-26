@@ -34,7 +34,7 @@ Die Seite SHALL genau ein Pop-up haben, dessen Inhalt in der Adresse steht und d
 - **THEN** schließt das Pop-up (Beleg: `tools/browser.py`, „Zurück am Gerät schließt“)
 
 ### Requirement: Zweiter Tipp
-Geräte mit `confirm: "off"` SHALL erst beim zweiten Tipp innerhalb von vier Sekunden ausschalten und mit einem Tipp einschalten. Mit `confirm: "always"` SHALL jedes Schalten und Planen zwei Tipps brauchen. Scharf SHALL ein Knopf nur für dasselbe Gerät und dieselbe Richtung sein.
+Geräte mit `confirm: "off"` SHALL erst beim zweiten Tipp innerhalb von vier Sekunden ausschalten und mit einem Tipp einschalten. Mit `confirm: "always"` SHALL jeder Knopf und jeder Schalter zum Ein- und Ausschalten zwei Tipps brauchen, ebenso das Setzen eines Timers. Mit einem Tipp gehen weiter: Timer löschen, Modus, Schwenken, die Lampe der Raumkachel, Regler und Ring. Scharf SHALL ein Knopf nur für dasselbe Gerät und dieselbe Richtung sein.
 
 #### Scenario: Ausschalten
 - **WHEN** der Schalter eines solchen Geräts einmal angetippt wird

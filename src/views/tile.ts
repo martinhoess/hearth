@@ -29,7 +29,7 @@ export class HearthTile extends HearthElement {
     .active :is(ha-icon, ha-state-icon) { --mdc-icon-size: 17px; color: var(--c); }
   `];
   private down(e: PointerEvent, value: number, usable: boolean) { this.swipe.down(e); this.usable = usable; this.start = value; }
-  private move(e: PointerEvent) { const d = this.swipe.move(e); if (d !== undefined && this.usable) this.pending.drag(this.level = Math.round(Math.max(0, Math.min(100, this.start + d)))); }
+  private move(e: PointerEvent) { const d = this.swipe.move(e); if (d === null) this.pending.clear(); else if (d !== undefined && this.usable) this.pending.drag(this.level = Math.round(Math.max(0, Math.min(100, this.start + d)))); }
   private async up() {
     if (!this.swipe.up() || !this.swipe.moved || !this.usable) return;
     const v = this.level; this.pending.release(v);

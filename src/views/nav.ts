@@ -5,9 +5,10 @@ import { t } from "../base/text.ts";
 import { icon } from "../base/icon.ts";
 import type { Config, Hass } from "../base/ha.ts";
 import { type Flow, flow_of } from "../base/home.ts";
+import { PAGES } from "../base/pages.ts";
 import { problem_count } from "../base/problems.ts";
 
-const ITEMS = [["energy", "Energie", "lightning-bolt"], ["shop", "Einkauf", "cart-outline"], ["agent", "Agent", "creation"], ["more", "Mehr", "dots-horizontal"]] as const;
+const ITEMS = ["energy", "shop", "agent", "more"];
 const SAY: Record<Flow, string> = { bad: ", Netzbezug", good: ", Einspeisung", soft: "" };
 /** Leiste unten. Der Blitz ist rot bei Netzbezug und grün bei Einspeisung. */
 export class HearthNav extends HearthElement {
@@ -27,7 +28,8 @@ export class HearthNav extends HearthElement {
   `];
   protected override render() {
     const h = this.hass; this.flow = flow_of(h.states[this.config.grid ?? ""], this.flow);
-    return html`<nav aria-label=${t("Bereiche")}>${ITEMS.map(([page, name, symbol]) => {
+    return html`<nav aria-label=${t("Bereiche")}>${ITEMS.map((page) => {
+      const { name, icon: symbol } = PAGES[page];
       const n = page === "more" ? problem_count(h, this.config) : page === "shop" ? +(h.states[this.config.shopping ?? ""]?.state ?? 0) || 0 : 0, energy = page === "energy";
       return html`<button type="button" class=${energy ? "flash" : ""} style=${energy ? `--c:var(--h-${this.flow})` : ""} aria-haspopup="dialog" aria-expanded=${this.current === "page/" + page} aria-label=${t(name) + (energy ? t(SAY[this.flow]) : n ? ", " + n : "")} @click=${() => this.open("page/" + page)}>
         ${icon(symbol)}${t(name)}${n ? html`<span class="count">${n}</span>` : nothing}</button>`; })}</nav>`;

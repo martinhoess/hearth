@@ -40,9 +40,10 @@ export async function load_alarms(h: Hass, instance: string, cameras: string[], 
 export const mark_seen = (h: Hass, instance: string, id: string) => h.callWS({ type: "frigate/reviews/viewed", instance_id: instance, ids: [id] });
 
 const LASTS = 3600;
-const signed = new Map<string, { url: Promise<string>; until: number }>();
+const signed = new Map<string, { url: Promise<string>; until: number }>(); let heard: unknown;
 /** Bild und Video laden ohne Anmeldung, dafür mit einer Adresse, die HA für eine Stunde unterschreibt. */
 export function sign(h: Hass, path: string): Promise<string> {
+  if (heard !== h.connection) { heard = h.connection; h.connection.addEventListener?.("ready", () => signed.clear()); }  // nach einem Neustart gilt keine Unterschrift mehr
   const hit = signed.get(path); if (hit && hit.until > Date.now()) return hit.url;
   if (signed.size > 300) signed.clear();
   const url = h.callWS<{ path: string }>({ type: "auth/sign_path", path, expires: LASTS }).then((r) => r.path);
@@ -66,10 +67,10 @@ export const alarm_text = (a: Alarm) => a.title ?? kind_name(a.kind) + (a.who ? 
 
 export interface Segment { start: number; end: number }
 const GAP = 15e3;
-/** Aufgenommene Abschnitte eines Tages. Frigate legt alle paar Sekunden eine Datei an, was aneinander anschließt, wird eins. Die Datei über Mitternacht kommt mit, zählt hier aber erst ab null Uhr. */
-export async function load_segments(h: Hass, instance: string, camera: string, day: Date): Promise<Segment[]> {
+/** Aufgenommene Abschnitte eines Tages. Frigate legt alle paar Sekunden eine Datei an, was aneinander anschließt, wird eins. Die Datei über Mitternacht kommt mit, zählt hier aber erst ab null Uhr. Mit `known` kommt nur dazu, was danach aufgenommen wurde: Ein ganzer Tag sind gut 4000 Zeilen und 1,7 MB. */
+export async function load_segments(h: Hass, instance: string, camera: string, day: Date, known: Segment[] = []): Promise<Segment[]> {
   type Part = { start_time: number; end_time: number };
-  const got = await h.callWS<Part[] | string>({ type: "frigate/recordings/get", instance_id: instance, camera, after: +day_start(day) / 1000, before: +day_start(day, 1) / 1000 }), all: Segment[] = [], from = +day_start(day), to = +day_start(day, 1);
+  const got = await h.callWS<Part[] | string>({ type: "frigate/recordings/get", instance_id: instance, camera, after: Math.floor(Math.max(+day_start(day), (known.at(-1)?.end ?? 0) - 60e3) / 1000), before: +day_start(day, 1) / 1000 }), all: Segment[] = known.map((x) => ({ ...x })), from = +day_start(day), to = +day_start(day, 1);
   for (const p of (typeof got === "string" ? (JSON.parse(got) as Part[]) : got).sort((a, b) => a.start_time - b.start_time)) {
     const last = all.at(-1), start = Math.max(from, p.start_time * 1000), end = Math.min(to, p.end_time * 1000); if (end <= start) continue;
     if (last && start - last.end <= GAP) last.end = Math.max(last.end, end); else all.push({ start, end });

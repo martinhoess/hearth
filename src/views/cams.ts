@@ -3,10 +3,22 @@ import { HearthElement, Every } from "../base/element.ts";
 import { shared } from "../base/style.ts";
 import { t } from "../base/text.ts";
 import { type Config, lost, name_of } from "../base/ha.ts";
-import "../blocks/embed.ts";
+import { live_card } from "../blocks/embed.ts";
 import { load_alarms, source_of } from "../base/frigate.ts";
 
-const EVERY = 10e3, SIZE = 640, LINGER = 30e3;
+const EVERY = 10e3, LINGER = 30e3;
+/** Höhe der Bilder. Frigate rechnet auch hoch, mehr als das Original brächte nur mehr Daten. */
+const HIGH = 480, WIDE = 720;
+/** HA verkleinert nur mit beiden Maßen, Frigate sieht nur auf die Höhe. */
+const size = (high: number) => `&width=${Math.round((high * 16) / 9)}&height=${high}`;
+/** Lädt ein Bild am Zwischenspeicher vorbei: Jedes ist nach zehn Sekunden veraltet, der Browser schriebe sie sonst alle auf die Platte, rund 300 MB in der Stunde. */
+async function load_picture(url: string): Promise<HTMLImageElement | undefined> {
+  let at = ""; const end = AbortSignal.timeout(EVERY - 1e3), late = new Promise<never>((_, no) => end.addEventListener("abort", no, { once: true }));
+  try {
+    const got = await fetch(url, { cache: "no-store", signal: end }); if (!got.ok) return undefined;
+    const next = new Image(); next.alt = ""; next.src = at = URL.createObjectURL(await got.blob()); await Promise.race([next.decode(), late]); return next;
+  } catch { return undefined; } finally { late.catch(() => {}); if (at) URL.revokeObjectURL(at); }
+}
 /** Standbilder, alle zehn Sekunden neu, solange man sie sieht. Das neue Bild wird erst fertig geladen und dann getauscht, so flackert nichts. */
 export class HearthCams extends HearthElement {
   static override properties = { config: { attribute: false }, still: { type: Boolean }, fresh: { state: true }, wide: { type: Boolean }, current: {}, moving: { state: true } };
@@ -17,15 +29,17 @@ export class HearthCams extends HearthElement {
   /** Der Zustand wechselt bei jeder Aufnahme, zu sehen ist nur, ob die Kamera da ist. */
   protected override differs(old: typeof this.hass, next: typeof this.hass) { return this.config.cameras.some((id) => lost(old.states[id]) !== lost(next.states[id])) || Object.values(this.motion).some((m) => old.states[m]?.state !== next.states[m]?.state); }
   private get motion() { return this.current === undefined ? this.config.motion : {}; }
-  /** Live, solange der Melder an ist, und eine halbe Minute danach. */
+  /** Live, solange der Melder an ist, und eine halbe Minute danach. In einem verdeckten Tab startet nichts: Dort hielte es auch niemand mehr an. */
   private follow() {
-    const h = this.hass, on = this.config.cameras.filter((id) => !this.still && !lost(h.states[id]) && h.states[this.motion[id] ?? ""]?.state === "on"), kept = this.moving.filter((id) => !this.still && !on.includes(id));
+    const h = this.hass, on = this.config.cameras.filter((id) => !this.still && !document.hidden && !lost(h.states[id]) && h.states[this.motion[id] ?? ""]?.state === "on"), kept = this.moving.filter((id) => !this.still && !on.includes(id));
     for (const id of on) { clearTimeout(this.quiet.get(id)); this.quiet.delete(id); }
     for (const id of kept) if (!this.quiet.has(id)) this.quiet.set(id, window.setTimeout(() => { this.quiet.delete(id); this.moving = this.moving.filter((x) => x !== id); }, LINGER));
     const next = this.config.cameras.filter((id) => on.includes(id) || kept.includes(id)); if (next.join() !== this.moving.join()) this.moving = next;
   }
-  override disconnectedCallback() { super.disconnectedCallback(); for (const t of this.quiet.values()) clearTimeout(t); this.quiet.clear(); this.moving = []; }
-  private card(id: string) { let c = this.cards.get(id); if (!c) this.cards.set(id, (c = { type: "picture-entity", entity: id, camera_view: "live", show_name: false, show_state: false, fit_mode: "cover", tap_action: { action: "none" } })); return c; }
+  private seen = () => { if (!document.hidden) this.requestUpdate(); };
+  override connectedCallback() { super.connectedCallback(); document.addEventListener("visibilitychange", this.seen); }
+  override disconnectedCallback() { super.disconnectedCallback(); document.removeEventListener("visibilitychange", this.seen); for (const t of this.quiet.values()) clearTimeout(t); this.quiet.clear(); this.moving = []; }
+  private card(id: string) { let c = this.cards.get(id); if (!c) this.cards.set(id, (c = live_card(id))); return c; }
   private async check() {
     const h = this.hass, all = this.config.cameras.flatMap((id) => { const s = source_of(h, id); return s ? [{ id, ...s }] : []; }); if (!all.length) return;
     const lists = await Promise.all([...new Set(all.map((c) => c.instance))].map(async (instance) => {
@@ -38,11 +52,9 @@ export class HearthCams extends HearthElement {
     const src = this.hass.states[id]?.attributes.entity_picture, cell = () => this.renderRoot.querySelector<HTMLElement>(`[data-camera="${id}"]`), pic = () => cell()?.querySelector(".pic");
     if (!src || lost(this.hass.states[id]) || this.loading.has(id)) return;
     this.loading.add(id);
-    const next = new Image(); next.alt = ""; next.src = `${src}&width=${this.wide ? 2 * SIZE : SIZE}&height=${this.wide ? 2 * SIZE : SIZE}&t=${Date.now()}`;
-    const ok = await Promise.race([next.decode().then(() => true, () => false), new Promise<boolean>((r) => setTimeout(r, EVERY - 1e3, false))]);
-    this.loading.delete(id);
-    if (ok) { this.failed.delete(id); cell()?.classList.remove("old"); pic()?.replaceChildren(next); return; }
-    next.src = "";  // Nach einer Pause gilt der alte Zugang nicht mehr, HA schickt gleich einen neuen: also einmal nachfassen
+    const next = await load_picture(`${src}${size(this.wide ? WIDE : HIGH)}&t=${Date.now()}`); this.loading.delete(id);
+    if (next) { this.failed.delete(id); cell()?.classList.remove("old"); pic()?.replaceChildren(next); return; }
+    // Nach einer Pause gilt der alte Zugang nicht mehr, HA schickt gleich einen neuen: also einmal nachfassen
     if (this.failed.has(id)) cell()?.classList.add("old"); else setTimeout(() => { if (this.isConnected && !this.still) this.load(id); }, 2000);
     this.failed.add(id);
   }

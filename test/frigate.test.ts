@@ -18,9 +18,11 @@ test("Titel aus Frigate, sonst Art und erkannter Name", () => {
   assert.equal(text({ objects: ["person"], metadata: { title: "Person klingelt" } }), "Person klingelt"); assert.equal(text({ objects: ["person-verified"], sub_labels: ["klingel", "bewegungsmelder", "Kim"] }), "Klingel Kim"); assert.equal(text({ objects: ["person"], sub_labels: ["Kim"], metadata: null }), "Person Kim"); assert.equal(text({ objects: ["car"], metadata: { title: "" } }), "Fahrzeug");
 });
 test("nächster Abschnitt: Dateien wachsen zusammen, dazwischen gilt der folgende", async () => {
-  const day = new Date(2026, 0, 12), zero = +day, load = (...parts: [number, number][]) => load_segments({ callWS: async () => JSON.stringify(parts.map(([a, b]) => ({ start_time: zero / 1000 + a, end_time: zero / 1000 + b }))) } as never, "nvr", "tor", day), all = await load([100, 110], [0, 10], [11, 20]);
-  assert.deepEqual(all, [{ start: zero, end: zero + 20e3 }, { start: zero + 100e3, end: zero + 110e3 }]); assert.equal(next_recorded(all, zero + 5e3), zero + 5e3); assert.equal(next_recorded(all, zero + 20e3), zero + 100e3); assert.equal(next_recorded(all, zero + 110e3), undefined); assert.equal(next_recorded([], 0), undefined);
+  const day = new Date(2026, 0, 12), zero = +day, load = (...parts: [number, number][]) => load_segments({ callWS: async () => JSON.stringify(parts.map(([a, b]) => ({ start_time: zero / 1000 + a, end_time: zero / 1000 + b }))) } as never, "nvr", "tor", day), all = await load([100, 110.03], [0, 10], [11, 20]);
+  assert.deepEqual(all, [{ start: zero, end: zero + 20e3 }, { start: zero + 100e3, end: zero + 110030 }]); assert.equal(next_recorded(all, zero + 5e3), zero + 5e3); assert.equal(next_recorded(all, zero + 20e3), zero + 100e3); assert.equal(next_recorded(all, zero + 110030), undefined); assert.equal(next_recorded([], 0), undefined);
   assert.deepEqual(await load([-3, 7], [7, 17], [86395, 86405]), [{ start: zero, end: zero + 17e3 }, { start: zero + 86395e3, end: zero + 86400e3 }]); assert.deepEqual(await load([-20, 0]), []);  // über Mitternacht zählt nur dieser Tag
+  const asked: number[] = [], more = await load_segments({ callWS: async (m: any) => { asked.push(m.after); return [{ start_time: zero / 1000 + 100, end_time: zero / 1000 + 110 }, { start_time: zero / 1000 + 110, end_time: zero / 1000 + 120 }, { start_time: zero / 1000 + 200, end_time: zero / 1000 + 210 }]; } } as never, "nvr", "tor", day, all);
+  assert.deepEqual(more, [{ start: zero, end: zero + 20e3 }, { start: zero + 100e3, end: zero + 120e3 }, { start: zero + 200e3, end: zero + 210e3 }]); assert.deepEqual(asked, [zero / 1000 + 50], "Frigate nimmt nur ganze Sekunden"); assert.equal(all[1].end, zero + 110030, "die alte Liste bleibt, wie sie war");
   assert.equal(minute_of(zero - 60e3), 1439); assert.equal(minute_of(zero - 60e3, day), 0);
 });
 test("Zeitleiste: Minute und zurück, auch bei der Zeitumstellung", () => { for (const day of [new Date(2026, 0, 12), new Date(2026, 2, 29), new Date(2026, 9, 25)]) for (const m of [0, 60, 240, 720, 1439]) assert.equal(minute_of(time_at(day, m)), m); });
@@ -31,6 +33,7 @@ test("Alarme eines Tages, neueste zuerst, auch wenn die Antwort Text ist", async
 test("Unterschrift wird gemerkt, ein Fehler nicht", async () => {
   const log: unknown[] = [], h = make_hass(log), n = () => log.filter((x) => x === "auth/sign_path").length; await sign(h, "/a"); await sign(h, "/a"); assert.equal(n(), 1);
   const ws = h.callWS; h.callWS = (() => Promise.reject(new Error("weg"))) as never; await assert.rejects(sign(h, "/b")); h.callWS = ws; assert.equal(await sign(h, "/b"), "/b?sig");
+  const g = make_hass(log); let ready = () => {}; g.connection = { ...g.connection, addEventListener: (_: string, run: () => void) => { ready = run; } } as never; await sign(g, "/c"); const was = n(); await sign(g, "/c"); assert.equal(n(), was); ready(); await sign(g, "/c"); assert.equal(n(), was + 1, "nach einem Neustart von HA neu unterschrieben");
 });
 test("Einschätzung aus Frigate: nur, wenn etwas auffällt", () => {
   const of = (metadata: object | null) => to_alarm({ id: "a", camera: "tor", start_time: 1, has_been_reviewed: true, data: { metadata } } as any);

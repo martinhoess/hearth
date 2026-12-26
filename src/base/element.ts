@@ -17,7 +17,8 @@ export abstract class HearthElement extends LitElement {
   set hass(next: Hass) {
     const old = this._hass; if (old === next) return;
     this._hass = next; use_language(next);
-    if (!old || old.language !== next.language || old.locale !== next.locale || old.entities !== next.entities || old.devices !== next.devices || old.areas !== next.areas || this.differs(old, next)) this.requestUpdate();
+    const own = !!old && this.differs(old, next);  // immer fragen: Manche beenden dabei ein totes Abo
+    if (!old || own || old.language !== next.language || old.locale !== next.locale || old.entities !== next.entities || old.devices !== next.devices || old.areas !== next.areas) this.requestUpdate();
     for (const kid of this._kids) kid.hass = next;
   }
   /** Entitäten, bei deren Änderung neu gezeichnet wird. */
@@ -97,9 +98,10 @@ export class Swipe {
   moved = false;
   private from?: { x: number; y: number };
   down(e: PointerEvent) { this.moved = false; this.from = e.button === 0 ? { x: e.clientX, y: e.clientY } : undefined; }
-  /** Weg in Prozent der Breite, `undefined`, solange es kein Wischen ist. */
-  move(e: PointerEvent): number | undefined {
+  /** Weg in Prozent der Breite, `undefined`, solange es kein Wischen ist, `null`, wenn die Taste außerhalb losgelassen wurde. */
+  move(e: PointerEvent): number | undefined | null {
     const f = this.from, el = e.currentTarget as HTMLElement; if (!f) return undefined;
+    if (!e.buttons) { this.from = undefined; this.moved = false; return null; }
     const dx = e.clientX - f.x;
     if (!this.moved) {
       if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - f.y)) return undefined;
