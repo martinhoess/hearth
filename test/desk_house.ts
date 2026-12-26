@@ -29,7 +29,7 @@ export function equip(h: any, log: unknown[] = [], warm = 0): Desk {
   h.callWS = async (m: any) => {
     if (m.type === "auth/sign_path" && m.path.includes("/file_cache/")) { log.push(m.path); return { path: URL.createObjectURL(new Blob([make_zip([["Metadata/plate_1.gcode", tower()]])])) }; }
     if (m.type === "frigate/recordings/get") { log.push(m.type); return JSON.stringify([[0, 600], [608, 900], [7200, 7260]].map(([a, b]) => ({ start_time: m.after + a, end_time: m.after + b }))); }
-    if (m.type === "frigate/reviews/get") { const got = await ws(m), list = typeof got === "string" ? JSON.parse(got) : got; return list.map((r: any) => (r.id === "r3" ? { ...r, data: { ...r.data, metadata: { title: "Paket wird abgegeben" } } } : r)); }
+    if (m.type === "frigate/reviews/get") { const got = await ws(m), list = typeof got === "string" ? JSON.parse(got) : got; return list.map((r: any) => (r.id === "r3" ? { ...r, data: { ...r.data, metadata: { title: "Paket wird abgegeben", scene: "Ein Bote kommt von links, stellt ein Paket vor die Haustür und klingelt. Danach geht er zurück zu seinem Lieferwagen. Die Tür bleibt geschlossen, das Paket steht am Ende neben der Matte.", potential_threat_level: 0, other_concerns: null } } } : r)); }
     return ws(m);
   };
   h.connection = { async subscribeMessage(f: (m: unknown) => void, m: any) {

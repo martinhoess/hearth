@@ -14,6 +14,7 @@ export const BACK = 6;
 export class HearthCameras extends HearthElement {
   static override properties = { config: { attribute: false }, entity: {}, past: { state: true }, kind: { state: true }, playing: { state: true }, list: { state: true }, clip: { state: true }, broken: { state: true } };
   declare config: Config; declare entity: string; /** Gewählter Tag. Ohne Angabe heute, das wandert um Mitternacht mit. */ declare past?: Date; declare kind?: Kind; /** Offene Aufnahme. Sie bleibt offen, auch wenn sie nicht mehr in der Liste steht. */ declare playing?: Alarm; declare list?: Alarm[] | null; declare clip?: string; declare broken: boolean;
+  /** Tipp aufs Livebild. Am Telefon öffnet er den Dialog von HA, dort gibt es das Vollbild. */ protected tap = "more-info";
   protected card?: { entity: string }; protected asked = "";
   constructor() { super(); this.broken = false; new Every(this, 60e3, () => this.load()); }
   protected override watched() { return []; }
@@ -42,7 +43,7 @@ export class HearthCameras extends HearthElement {
     if (!this.playing) this.go(cams[(cams.indexOf(this.entity) + n + cams.length) % cams.length], this.past); else if (!all.length) this.live(); else this.play(all[at < 0 ? 0 : (at + n + all.length) % all.length]);
   }
   /** Dasselbe Objekt, solange die Kamera dieselbe ist, sonst finge das Livebild bei jedem Zeichnen neu an. */
-  protected live_card() { if (this.card?.entity !== this.entity) this.card = { type: "picture-entity", entity: this.entity, camera_view: "live", show_name: false, show_state: false, fit_mode: "cover", tap_action: { action: "more-info" } } as { entity: string }; return this.card; }
+  protected live_card() { if (this.card?.entity !== this.entity) this.card = { type: "picture-entity", entity: this.entity, camera_view: "live", show_name: false, show_state: false, fit_mode: "cover", tap_action: { action: this.tap } } as { entity: string }; return this.card; }
   static override styles = [shared, css`
     .stage { position: sticky; inset-block-start: -4px; z-index: 1; block-size: 232px; border-radius: var(--h-r-card); overflow: hidden; background: #2b2f30; box-shadow: 0 0 0 8px var(--h-sheet); }
     .stage hearth-embed { block-size: 100%; } video { inline-size: 100%; block-size: 100%; object-fit: contain; background: #000; display: block; }

@@ -7,8 +7,8 @@ import { day_start } from "./calendar.ts";
 export type Kind = "person" | "car" | "bell" | "motion";
 export const KINDS: Record<Kind, { name: string; icon: string }> = { person: { name: "Person", icon: "account" }, car: { name: "Fahrzeug", icon: "car" }, bell: { name: "Klingel", icon: "doorbell" }, motion: { name: "Bewegung", icon: "motion-sensor" } };
 export const kind_name = (k: Kind) => t(KINDS[k].name);
-export interface Alarm { id: string; /** Name in Frigate */ camera: string; start: number; end: number; kind: Kind; seen: boolean; picture: string; /** Beschreibung aus Frigate, wenn es eine gibt */ title?: string; /** erkannter Name */ who?: string }
-interface Review { id: string; camera: string; start_time: number; end_time?: number | null; has_been_reviewed: boolean; thumb_path?: string; data: { objects?: string[]; sub_labels?: string[]; audio?: string[]; metadata?: { title?: string } | null } }
+export interface Alarm { id: string; /** Name in Frigate */ camera: string; start: number; end: number; kind: Kind; seen: boolean; picture: string; /** Beschreibung aus Frigate, wenn es eine gibt */ title?: string; /** Was im Bild geschieht, ein Absatz */ story?: string; /** Was daran bedenklich ist, sonst leer */ doubts?: string; /** erkannter Name */ who?: string }
+interface Review { id: string; camera: string; start_time: number; end_time?: number | null; has_been_reviewed: boolean; thumb_path?: string; data: { objects?: string[]; sub_labels?: string[]; audio?: string[]; metadata?: { title?: string; scene?: string; potential_threat_level?: number; other_concerns?: string[] | null } | null } }
 
 export interface Source { instance: string; camera: string }
 const KEY = "hearth-frigate";
@@ -27,9 +27,11 @@ export function kind_of(labels: string[]): Kind {
   const has = (r: RegExp) => labels.some((l) => r.test(l));
   return has(/klingel|bell/i) ? "bell" : has(/^person|face/i) ? "person" : has(/^(car|truck|bus|motorcycle|bicycle)/i) ? "car" : "motion";
 }
+/** Frigate stuft jeden Alarm ein: 0 ist unauffällig, 1 sollte man ansehen, 2 ist ernst. Dazu kommt manchmal ein eigener Hinweis. */
+const doubts_of = (m: Review["data"]["metadata"]) => [m?.potential_threat_level ? (m.potential_threat_level > 1 ? t("Verdächtig") : t("Bitte ansehen")) : "", ...(m?.other_concerns ?? [])].filter(Boolean).join(", ") || undefined;
 export const to_alarm = (r: Review, now = Date.now()): Alarm => ({ id: r.id, camera: r.camera, start: r.start_time * 1000, end: r.end_time ? r.end_time * 1000 : now, seen: r.has_been_reviewed,
   kind: kind_of([...(r.data.objects ?? []), ...(r.data.sub_labels ?? []), ...(r.data.audio ?? [])]), picture: r.thumb_path?.split("/clips/")[1] ?? "",
-  title: r.data.metadata?.title || undefined, who: r.data.sub_labels?.find((l) => kind_of([l]) === "motion" && !/melder|motion/i.test(l)) });
+  title: r.data.metadata?.title || undefined, story: r.data.metadata?.scene || undefined, doubts: doubts_of(r.data.metadata), who: r.data.sub_labels?.find((l) => kind_of([l]) === "motion" && !/melder|motion/i.test(l)) });
 /** Alarme eines Tages, der neueste zuerst. Je nach Fassung antwortet die Integration mit Text statt mit Daten. */
 export async function load_alarms(h: Hass, instance: string, cameras: string[], day: Date, more: object = {}): Promise<Alarm[]> {
   const got = await h.callWS<Review[] | string>({ type: "frigate/reviews/get", instance_id: instance, cameras, severity: "alert", after: +day_start(day) / 1000, before: +day_start(day, 1) / 1000, limit: 200, ...more });

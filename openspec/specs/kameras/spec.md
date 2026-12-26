@@ -69,6 +69,10 @@ Die Kameraseite am Desktop SHALL den Titel nennen, den Frigate zu einem Alarm ke
 - **WHEN** ein Alarm keinen Titel hat und eine Person mit Namen erkannt ist
 - **THEN** steht dort „Person“ und der Name (Beleg: `test/frigate.test.ts`, „Titel“)
 
+#### Scenario: Ausführliche Beschreibung
+- **WHEN** ein Alarm gezeigt wird, zu dem Frigate einen Absatz geschrieben hat
+- **THEN** steht er unter dem Bild, mit einem Hinweis in Gelb, wenn Frigate etwas auffällig fand (Beleg: `tools/browser.py`, „Beschreibung zum Alarm“; `test/frigate.test.ts`, „Einschätzung aus Frigate“)
+
 ### Requirement: Aufnahme in jedem Browser
 Eine Aufnahme SHALL als Video abspielen, auch wenn der Browser das Format für Livestreams nicht kennt.
 

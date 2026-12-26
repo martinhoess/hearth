@@ -32,3 +32,8 @@ test("Unterschrift wird gemerkt, ein Fehler nicht", async () => {
   const log: unknown[] = [], h = make_hass(log), n = () => log.filter((x) => x === "auth/sign_path").length; await sign(h, "/a"); await sign(h, "/a"); assert.equal(n(), 1);
   const ws = h.callWS; h.callWS = (() => Promise.reject(new Error("weg"))) as never; await assert.rejects(sign(h, "/b")); h.callWS = ws; assert.equal(await sign(h, "/b"), "/b?sig");
 });
+test("Einschätzung aus Frigate: nur, wenn etwas auffällt", () => {
+  const of = (metadata: object | null) => to_alarm({ id: "a", camera: "tor", start_time: 1, has_been_reviewed: true, data: { metadata } } as any);
+  assert.equal(of({ scene: "Ein Auto steht.", potential_threat_level: 0, other_concerns: null }).doubts, undefined); assert.equal(of({ scene: "Ein Auto steht." }).story, "Ein Auto steht."); assert.equal(of(null).story, undefined);
+  assert.equal(of({ potential_threat_level: 1, other_concerns: [] }).doubts, "Bitte ansehen"); assert.equal(of({ potential_threat_level: 2, other_concerns: ["rüttelt an der Tür"] }).doubts, "Verdächtig, rüttelt an der Tür");
+});
