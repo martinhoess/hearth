@@ -44,11 +44,23 @@ Die Seite am Desktop SHALL die Seitenleiste von Home Assistant ausblenden, solan
 - **THEN** bleiben Seitenleiste und Stift von Home Assistant stehen (Beleg: `tools/browser.py`, „mit ?disable_km bleibt sie“)
 
 ### Requirement: Suche mit der Tastatur
-Strg+P (am Mac Cmd+P) SHALL am Desktop die Suche von Home Assistant mit Entitäten öffnen, mit Umschalt die mit Befehlen. Ein „>“ am Anfang des Suchtexts SHALL zu den Befehlen wechseln.
+Strg+P (am Mac Cmd+P) SHALL am Desktop eine eigene Suche öffnen, die Räume, Seiten und alle sichtbaren Entitäten findet. Ein „>“ am Anfang SHALL stattdessen Aktionen suchen: Seiten von Home Assistant, Einstellungen, neu laden, neu starten. Strg+Umschalt+P SHALL gleich mit „>“ beginnen.
 
-#### Scenario: Befehl suchen
-- **WHEN** jemand Strg+P drückt und „>“ tippt
-- **THEN** zeigt die Suche Befehle, und das Zeichen verschwindet (Beleg: `tools/browser.py`, „„>“ wechselt zu Befehlen“)
+#### Scenario: Gerät öffnen
+- **WHEN** jemand Strg+P drückt, Name und Raum tippt und Enter drückt
+- **THEN** öffnet sich die Geräteseite (Beleg: `tools/browser.py`, „Enter öffnet die Geräteseite“)
+
+#### Scenario: Ohne Suchtext
+- **WHEN** die Suche leer ist
+- **THEN** stehen das zuletzt Geöffnete, danach die eigenen Geräte und Räume da (Beleg: `tools/browser.py`, „zuletzt Geöffnetes steht vorn“; `test/find.test.ts`)
+
+#### Scenario: Neu starten
+- **WHEN** jemand „Home Assistant neu starten“ wählt
+- **THEN** passiert das erst nach einem zweiten Enter (Beleg: `tools/browser.py`, „Neustart: erst scharf“)
+
+#### Scenario: Ohne Adminrechte
+- **WHEN** jemand ohne Adminrechte „>“ tippt
+- **THEN** stehen dort nur Seiten, die er öffnen darf (Beleg: `tools/browser.py`, „ohne Adminrechte nur Seiten“)
 
 #### Scenario: Tastenkürzel abgeschaltet
 - **WHEN** die Tastenkürzel im Profil von Home Assistant aus sind

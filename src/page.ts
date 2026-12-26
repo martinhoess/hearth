@@ -76,8 +76,10 @@ export class HearthPage extends HearthElement {
     this.show(stack);
   };
   /** Aus der Leiste am Desktop: Ein anderer Eintrag ersetzt den Inhalt, derselbe schließt. */
-  private swap = (e: CustomEvent<string>) => {
-    if (this.shut) return this.push(e); if (this.stack[0] === e.detail) return this.close();
+  private swap = (e: CustomEvent<string>) => { if (!this.shut && this.stack[0] === e.detail) this.close(); else this.change(e); };
+  /** Ersetzt ein offenes Pop-up, ohne den Weg zurück zu verlängern. */
+  protected change = (e: CustomEvent<string>) => {
+    if (this.shut) return this.push(e); if (this.stack.join() === e.detail) return;
     history.replaceState({ hearth: { stack: [e.detail], depth: this.mark?.depth ?? 0 } }, "", "#" + e.detail); this.show([e.detail]);
   };
   private back = () => { if (this.mark?.depth) history.back(); else this.leave(); };

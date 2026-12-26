@@ -55,12 +55,12 @@ export class HearthDays extends Dates {
     .day { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr); font-size: var(--h-s); }
     .day > b { font-weight: 400; line-height: 1.75rem; color: var(--h-soft); } .today > b { font-weight: 500; color: var(--h-light); }
     .day > span > span { display: flex; align-items: center; gap: 10px; min-block-size: 1.75rem; line-height: 1.3; } i { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } :host([full]) i { white-space: normal; }
-    ha-icon { --mdc-icon-size: 18px; color: var(--c); } small { margin-inline-start: auto; padding-inline-start: 8px; color: var(--h-soft); font-size: var(--h-xs); white-space: nowrap; } .none { color: var(--h-soft); }
+    ha-icon { --mdc-icon-size: 18px; color: var(--c); } small { margin-inline-start: -5px; color: var(--h-soft); font-size: inherit; white-space: nowrap; } .none { color: var(--h-soft); }
   `];
   protected override render() {
     const now = new Date(), list = this.list, days = list ? by_day(this.full ? list : list.filter((e) => e.calendar.home !== false), this.full ? 99 : 4, now) : [];
     const inside = list === undefined ? html`<span class="none">${t("Termine werden geladen …")}</span>` : list === null ? html`<span class="none">${t("Kein Kalender antwortet.")}</span>`
-      : days.map(({ day, entries }, n) => html`<span class="day ${n ? "" : "today"}"><b>${day_name(day, now)}</b><span>${entries.length ? entries.slice(0, this.full ? 99 : 4).map(({ entry: e, until }) => html`<span style="--c:var(--h-${e.calendar.color ?? "plum"})">${icon(e.calendar.icon)}<i>${label(e, day)}</i>${until ? html`<small>${t("bis {}", short_day(until))}</small>` : nothing}</span>`) : html`<span class="none">${t("frei")}</span>`}</span></span>`);
+      : days.map(({ day, entries }, n) => html`<span class="day ${n ? "" : "today"}"><b>${day_name(day, now)}</b><span>${entries.length ? entries.slice(0, this.full ? 99 : 4).map(({ entry: e, until }) => html`<span style="--c:var(--h-${e.calendar.color ?? "plum"})">${icon(e.calendar.icon)}<i>${label(e, day)}</i>${until ? html`<small>(${t("bis {}", short_day(until))})</small>` : nothing}</span>`) : html`<span class="none">${t("frei")}</span>`}</span></span>`);
     return this.full ? html`<div class="days">${inside}</div>` : html`<button type="button" class="days" aria-label=${t("Alle Termine")} @click=${() => this.open("page/week")}>${inside}</button>`;
   }
 }

@@ -1,8 +1,10 @@
 import { css, html, nothing } from "lit";
 import { HearthPage } from "./page.ts";
 import { card_keys } from "./views/card.ts";
-import { close_sidebar, command_prefix, hide_sidebar, open_search, show_sidebar } from "./base/shell.ts";
+import { close_sidebar, hide_sidebar, show_sidebar } from "./base/shell.ts";
 import { t } from "./base/text.ts";
+import type { HearthFind } from "./views/find.ts";
+import "./views/find.ts";
 import "./views/monitor.ts";
 import "./views/printer.ts";
 import type { Room } from "./base/ha.ts";
@@ -19,19 +21,21 @@ export class HearthDesk extends HearthPage {
   private frame(): Element | undefined { for (let e: Element | null = this; (e = e.parentElement ?? e.assignedSlot ?? (e.getRootNode() as ShadowRoot).host ?? null); ) if (e.getBoundingClientRect().width) return e; return undefined; }
   override connectedCallback() {
     super.connectedCallback(); window.addEventListener("resize", this.fit); this.fit();
-    window.addEventListener("keydown", this.find, true); window.addEventListener("input", command_prefix, true); window.addEventListener("location-changed", close_sidebar); this.cover();
+    window.addEventListener("keydown", this.find, true); window.addEventListener("location-changed", close_sidebar); this.addEventListener("hearth-find", this.change as EventListener); this.cover();
   }
   override disconnectedCallback() {
     super.disconnectedCallback(); this.watch.disconnect(); this.around = undefined; window.removeEventListener("resize", this.fit);
-    window.removeEventListener("keydown", this.find, true); window.removeEventListener("input", command_prefix, true); window.removeEventListener("location-changed", close_sidebar); show_sidebar(this);
+    window.removeEventListener("keydown", this.find, true); window.removeEventListener("location-changed", close_sidebar); this.removeEventListener("hearth-find", this.change as EventListener); show_sidebar(this);
   }
   protected override updated() { super.updated(); this.cover(); }
   /** Zum Bearbeiten bleibt HA, wie es ist: im Editor und mit `?disable_km`. Mit der Seitenleiste nimmt HA sonst auch den Stift weg. */
   private cover() { if (this.preview || new URLSearchParams(location.search).has("disable_km")) show_sidebar(this); else if (this.isConnected && this.hass) hide_sidebar(this); }
-  /** Strg+P sucht Entitäten, mit Umschalt Befehle. Wer die Tastenkürzel in HA abgeschaltet hat, behält das Drucken des Browsers. */
+  /** Strg+P öffnet die Suche, mit Umschalt gleich die Aktionen. Wer die Tastenkürzel in HA abgeschaltet hat, behält das Drucken des Browsers. */
   private find = (e: KeyboardEvent) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== "p" || this.preview || !this.hass?.enableShortcuts) return;
-    e.preventDefault(); if (!e.repeat) open_search(e.shiftKey ? "c" : "e");
+    e.preventDefault(); if (e.repeat) return;
+    const show = () => this.renderRoot.querySelector<HearthFind>("hearth-find")?.show(e.shiftKey ? ">" : "");
+    if (history.state?.dialog) { window.addEventListener("popstate", () => setTimeout(show), { once: true }); history.back(); } else show();  // ein offener Dialog von HA geht erst zu, sonst bliebe er über der neuen Seite stehen
   };
   /** Liegt genau über dem Platz der Ansicht. Eine angedockte Seitenleiste von Home Assistant bleibt so daneben sichtbar. */
   private fit = () => {
@@ -53,7 +57,7 @@ export class HearthDesk extends HearthPage {
     .sheet { inset: 0 auto 0 88px; block-size: auto; inline-size: min(740px, 100% - 88px); max-inline-size: none; margin: 0; border-radius: 0; translate: -102% 0; box-shadow: 1px 0 0 var(--h-line); }
     .sheet.fit { block-size: auto; max-block-size: none; } .sheet.broad { inline-size: min(1040px, 100% - 88px); }
   `];
-  protected override side() { return html`<hearth-rail data-hass .config=${this.config} .current=${this.shut ? undefined : this.stack[0]}></hearth-rail>`; }
+  protected override side() { return html`<hearth-rail data-hass .config=${this.config} .current=${this.shut ? undefined : this.stack[0]}></hearth-rail><hearth-find data-hass .config=${this.config}></hearth-find>`; }
   protected override broad(path: string) { return path.startsWith("camera/") || path === "page/printer"; }
   protected override front(open: boolean) {
     const c = this.config, h = this.hass, card = (r: Room, flat = false) => html`<hearth-card class=${flat ? "flat" : ""} data-hass .room=${r} .config=${c}></hearth-card>`;

@@ -2,11 +2,13 @@ import { digits_of, locale, percent_text, t } from "./text.ts";
 
 /** Der Ausschnitt von HAs `hass`, den hearth braucht. Alles hier ist rein und ohne DOM, also mit node testbar. */
 export interface State { entity_id: string; state: string; attributes: Record<string, any>; last_changed?: string }
-export interface Entity { entity_id: string; device_id?: string | null; area_id?: string | null; labels?: string[]; hidden?: boolean;
+export interface Entity { entity_id: string; device_id?: string | null; area_id?: string | null; labels?: string[]; hidden?: boolean; /** „config“ oder „diagnostic“ */ entity_category?: string | null;
   platform?: string; translation_key?: string | null }
 export interface Area { area_id: string; name: string; icon?: string | null; temperature_entity_id?: string | null; humidity_entity_id?: string | null }
 export interface Hass {
   /** Sprache der Oberfläche, aus dem Profil */ language?: string; locale?: { time_format?: string; number_format?: string }; /** Tastenkürzel, aus dem Profil */ enableShortcuts?: boolean;
+  user?: { is_admin?: boolean }; services?: Record<string, Record<string, unknown>>; panels?: Record<string, { url_path: string; title?: string | null; icon?: string | null; require_admin?: boolean; show_in_sidebar?: boolean }>;
+  formatEntityState?(state: State): string; localize?(key: string): string;
   states: Record<string, State>; entities: Record<string, Entity>; devices: Record<string, { area_id?: string | null; labels?: string[]; name?: string | null; name_by_user?: string | null; via_device_id?: string | null }>; areas: Record<string, Area>;
   callService(domain: string, service: string, data?: object, target?: object): Promise<unknown>;
   callWS<T>(message: object): Promise<T>;
