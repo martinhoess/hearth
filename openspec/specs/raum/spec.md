@@ -22,7 +22,19 @@ Ein Raum SHALL Name, Symbol, Temperatur und Feuchte aus dem Bereich und Licht un
 - **THEN** steht er auf der Raumseite unter seiner Gruppe mit Balken und Warnfarbe (Beleg: `tools/browser.py`, „Messwert auf der Raumseite“)
 
 ### Requirement: Geräteseite nach Fähigkeit
-Die Geräteseite SHALL einen Ring für die wichtigste Größe des Geräts zeigen: Stärke beim Ventilator, Solltemperatur beim Heizen, Laufzeit bei einem Schalter mit run_timer. Die Mitte SHALL schalten. Darunter SHALL sie nur Bedienelemente zeigen, die das Gerät meldet, und den Timer nur bei einem Eintrag von run_timer. Hängen an einem Gerät mehrere Schalter, SHALL der Timer nur bei dem stehen, zu dem run_timer ihn zählt.
+Die Geräteseite SHALL einen Ring für die wichtigste Größe des Geräts zeigen: Stärke beim Ventilator, Solltemperatur beim Heizen, Laufzeit bei einem Schalter mit run_timer. Die Mitte SHALL schalten. Darunter SHALL sie nur Bedienelemente zeigen, die das Gerät meldet, und den Timer nur bei einem Eintrag von run_timer. Luftstrom, Schwenken und Timer SHALL sie als Kacheln mit ihrem Stand zeigen: Bei zwei Möglichkeiten schaltet ein Tipp um, sonst klappt er die Auswahl darunter auf, höchstens eine zugleich. Am Desktop SHALL die Bedienung neben dem Ring stehen. Hängen an einem Gerät mehrere Schalter, SHALL der Timer nur bei dem stehen, zu dem run_timer ihn zählt.
+
+#### Scenario: Auswahl aufklappen
+- **WHEN** „Schwenken“ offen ist und jemand „Timer“ antippt
+- **THEN** stehen dort nur noch die Zeiten, und ein zweiter Tipp klappt sie zu (Beleg: `tools/browser.py`, „eine Auswahl zur Zeit“ und „Kachel klappt wieder zu“)
+
+#### Scenario: Messwerte
+- **WHEN** die Zahl der Kacheln ungerade ist
+- **THEN** füllen Temperatur, Feuchte und Leistung den freien Platz, sonst stehen sie klein darunter (Beleg: `tools/browser.py`, „Messwerte füllen die Lücke“ und „Messwerte als Zeile“)
+
+#### Scenario: Neben dem Ring
+- **WHEN** die Geräteseite am Desktop geöffnet wird
+- **THEN** steht die Bedienung rechts vom Ring (Beleg: `tools/browser.py`, „Bedienung neben dem Ring“)
 
 #### Scenario: Ring ziehen
 - **WHEN** der Ring gezogen wird
@@ -53,8 +65,8 @@ Die Geräteseite SHALL einen Ring für die wichtigste Größe des Geräts zeigen
 - **THEN** zeigt die Seite weder Regler noch Prozentwert (Beleg: `tools/browser.py`, „Ventilator ohne Stufen“)
 
 #### Scenario: Timer gesetzt
-- **WHEN** jemand auf der Geräteseite des Ventilators unter „Ausschalten in“ 30 min antippt
-- **THEN** bleibt die Seite offen und zeigt „Geht aus um …“ (Beleg: `tools/browser.py`, „Timer gesetzt, Seite bleibt offen“)
+- **WHEN** jemand auf der Geräteseite des Ventilators die Kachel „Timer“ und dort 30 min antippt
+- **THEN** bleibt die Seite offen und die Kachel zeigt „aus um …“ (Beleg: `tools/browser.py`, „Timer gesetzt, Seite bleibt offen“)
 
 #### Scenario: Zwei Schalter an einem Gerät
 - **WHEN** nur einer von zwei Schaltern eines Geräts einen Eintrag in run_timer hat

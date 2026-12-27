@@ -16,8 +16,8 @@ export const EN: Record<string, string> = {
   // Räume und Geräte
   "Klima": "Climate", "Werte": "Readings", "Geräte": "Devices", "Ganzes Haus": "Whole home", "Unterwegs": "Away", "Licht {}": "{} light", "Bereich fehlt in HA": "area not found in HA", "Den Bereich „{}“ gibt es in Home Assistant nicht.": "There is no area “{}” in Home Assistant.",
   "Helligkeit, ganz links ist aus": "Brightness, far left is off", "Verlauf der letzten 24 Stunden": "Last 24 hours", "höchstens {}": "max {}", "Kein Verlauf": "No history",
-  "{} einstellen": "{} settings", "aus um {}": "off at {}", "an um {}": "on at {}", "Gerade nicht erreichbar": "Unavailable right now", "Nach links": "Turn left", "Nach rechts": "Turn right", "Schwenken": "Oscillate", "Stärke": "Speed", "Luftstrom": "Airflow", "Direkt": "Focused", "Indirekt": "Diffuse", "Nicht schwenken": "Do not oscillate", "steht": "still", "Aus": "Off", "An": "On", "Laufzeit": "Run time", "ohne Timer": "no timer", "Raum": "Room", "Feuchte": "Humidity", "Leistung": "Power",
-  "Solltemperatur": "Target temperature", "im Raum {}": "{} in the room", "wirklich?": "sure?", "Geht aus um {}": "Turns off at {}", "Geht an um {}": "Turns on at {}", "{} um {}": "{} at {}", "Timer löschen": "Clear timer", "{} in": "{} in", "Jetzt an, aus nach": "On now, off after",
+  "{} einstellen": "{} settings", "aus um {}": "off at {}", "an um {}": "on at {}", "Gerade nicht erreichbar": "Unavailable right now", "Nach links": "Turn left", "Nach rechts": "Turn right", "Schwenken": "Oscillate", "Stärke": "Speed", "Luftstrom": "Airflow", "Timer": "Timer", "Löschen": "Clear", "Direkt": "Focused", "Indirekt": "Diffuse", "Nicht schwenken": "Do not oscillate", "steht": "still", "Aus": "Off", "An": "On", "Laufzeit": "Run time", "ohne Timer": "no timer", "Raum": "Room", "Feuchte": "Humidity", "Leistung": "Power",
+  "Solltemperatur": "Target temperature", "im Raum {}": "{} in the room", "wirklich?": "sure?", "{} um {}": "{} at {}", "Timer löschen": "Clear timer", "{} in": "{} in", "Jetzt an, aus nach": "On now, off after",
   // Laufbalken
   "Stopp": "Stop", "{}, noch {}": "{}, {} left", ", beenden": ", stop",
   // Kameras
