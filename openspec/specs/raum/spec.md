@@ -64,6 +64,10 @@ Die Geräteseite SHALL einen Ring für die wichtigste Größe des Geräts zeigen
 - **WHEN** ein Lüfter mit Heizung heizt und jemand am Ring die Solltemperatur einstellt
 - **THEN** bleibt der neue Wert stehen, bis das Gerät antwortet (Beleg: `tools/browser.py`, „Solltemperatur bleibt stehen“)
 
+#### Scenario: Luftstrom
+- **WHEN** die Heizung eines Lüfters mehrere `fan_modes` hat, etwa direkt und indirekt
+- **THEN** zeigt die Seite des Lüfters den eingestellten und schaltet um, auch ohne Heizen (Beleg: `tools/browser.py`, „Luftstrom“)
+
 #### Scenario: Heizung ohne Timer
 - **WHEN** eine Heizung ohne run_timer geöffnet wird
 - **THEN** zeigt die Seite Solltemperatur und Modi, aber keinen Timer (Beleg: `tools/browser.py`, „Heizung ohne Timer“)

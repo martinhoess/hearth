@@ -82,6 +82,7 @@ export function make_hass(log: unknown[] = []): Hass & { set(id: string, state: 
       if (s === "set_preset_mode") this.set(id, states_of(this)[id].state, { preset_mode: data.preset_mode });
       if (s === "oscillate") this.set(id, "on", { oscillating: data.oscillating });
       if (s === "select_option") this.set(id, data.option);
+      if (s === "set_fan_mode") this.set(id, states_of(this)[id].state, { fan_mode: data.fan_mode });
       if (s === "set_temperature") this.set(id, "auto", { temperature: data.temperature });
       if (d === "run_timer") for (const x of Object.values(entities)) if (x.device_id === "dev_" + id && x.translation_key === (s === "on_in" ? "on_time" : "off_time")) this.set(x.entity_id, s === "cancel" ? "unknown" : new Date(Date.now() + data.minutes * 6e4).toISOString());
       if (d + s === "run_timerextend" && states_of(this)[id].state === "off") this.set(id, "on");

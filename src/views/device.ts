@@ -11,9 +11,11 @@ import { needs_confirm, what_of } from "../blocks/switch.ts";
 import { type Config, type State, type Timer, clock, color_of, degrees, domain, is_damp, is_on, lost, number, percent, plan_of, sibling, area_of, temperature_color, timer_of, value_of } from "../base/ha.ts";
 import { watts } from "../base/home.ts";
 
-const FAN = { speed: 1, oscillate: 2, direction: 4 }, TARGET = 1;
+const FAN = { speed: 1, oscillate: 2, direction: 4 }, TARGET = 1, FLOW = 8;
 /** Symbole für Modi, nach Wortteilen. Unbekannte erscheinen als Text. */
 const MODE_ICON: [RegExp, string][] = [[/natur|sleep/i, "leaf"], [/straight|normal|manual|fan_only/i, "weather-windy"], [/auto/i, "autorenew"], [/heat|heiz/i, "fire"], [/schedule/i, "calendar-clock"], [/boost/i, "rocket-launch"], [/away/i, "home-export-outline"], [/frost/i, "snowflake"], [/eco/i, "sprout"]];
+/** Wohin die Luft geht, etwa beim Dyson. Andere `fan_modes` sind meist Stufen, die gehören nicht unter „Luftstrom“. */
+const FLOWS: Record<string, string> = { focus: "Direkt", diffuse: "Indirekt" };
 const mode_icon = (m: string) => MODE_ICON.find(([r]) => r.test(m))?.[1];
 const MINUTES = [15, 30, 45, 60, 120, 240];
 
@@ -88,7 +90,13 @@ export class HearthDevice extends HearthElement {
         scale: can(FAN.speed) ? linear(step, 100, step, marks) : undefined, value: a.percentage || step })}
       ${this.mode_picks(modes, on ? a.preset_mode : undefined, "fan.set_preset_mode", "preset_mode", 1)}
       ${heats && can(FAN.speed) ? html`<div class="panel"><b>${t("Stärke")}</b><hearth-slider style="--c:var(--h-cool)" unit=${percent_sign()} label=${t("Stärke")} .min=${step} .step=${step} .value=${a.percentage || step} @commit=${(e: CustomEvent<number>) => set(e.detail)}></hearth-slider></div>` : nothing}
+      ${heat && !lost(heat) && heat.attributes.supported_features & FLOW ? this.flow(heat) : nothing}
       ${can(FAN.oscillate) ? this.swing(a, can(FAN.direction)) : nothing}`;
+  }
+  /** Luftstrom. HA führt ihn an der Heizung des Lüfters, er gilt aber auch ohne Heizen. */
+  private flow(heat: State) {
+    const a = heat.attributes, list = (a.fan_modes ?? []) as string[]; if (list.length < 2 || !list.every((m) => FLOWS[m])) return nothing;
+    return html`<div class="panel"><b>${t("Luftstrom")}</b><div class="pills">${list.map((m) => html`<button type="button" aria-pressed=${m === a.fan_mode} @click=${() => this.call(heat.entity_id, "climate.set_fan_mode", { fan_mode: m })}>${this.option?.labels?.[m] ?? t(FLOWS[m])}</button>`)}</div></div>`;
   }
   /** Wohin er bläst, von oben gesehen. */
   private swing(a: State["attributes"], turns: boolean) {

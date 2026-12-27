@@ -28,18 +28,23 @@ export function relevant(list: Entry[], start: Date, days: number): Entry[] {
 /** Ein Tag am Telefon, wo nur zwei Termine Platz haben: erst Termine mit Uhrzeit, dann Ganztägiges in der Reihenfolge der Kalender. Von der Arbeit steht nur der nächste vorn, sonst verdrängten zwei Besprechungen alles Private. */
 export function ranked_day(list: Entry[], day: Date, now = new Date()): Entry[] {
   const today = +day_start(day) === +day_start(now), off = is_off(list, day), all = on_day(list, day, now).filter((e) => e.calendar.home !== false && !(today && e.calendar.today === false) && !(off && e.calendar.work));
-  const timed = all.filter((e) => !e.all_day && e.start >= day).sort((a, b) => +a.start - +b.start), next = timed.find((e) => e.calendar.work), later = timed.filter((e) => e.calendar.work && e !== next);
+  return ranked(all, day);
+}
+/** Mit `whole` steht auch die Arbeit einfach nach Uhrzeit. */
+function ranked(all: Entry[], day: Date, whole = false): Entry[] {
+  const timed = all.filter((e) => !e.all_day && e.start >= day).sort((a, b) => +a.start - +b.start), next = timed.find((e) => e.calendar.work), later = whole ? [] : timed.filter((e) => e.calendar.work && e !== next);
   return [...timed.filter((e) => !later.includes(e)), ...all.filter((e) => !timed.includes(e)), ...later];
 }
-/** Tage mit Terminen, heute immer. Jeder Termin steht einmal, an seinem ersten Tag ab heute; dauert er länger, nennt `until` den letzten. */
-export function by_day(list: Entry[], most: number, now = new Date()): { day: Date; entries: { entry: Entry; until?: Date }[] }[] {
+/** Tage mit Terminen, heute immer. Jeder Termin steht einmal, an seinem ersten Tag ab heute; dauert er länger, nennt `until` den letzten. Höchstens `fits` je Tag, ausgewählt wie am Telefon und nach Uhrzeit gezeigt, `more` zählt den Rest. Arbeit rückt auf den ersten Tag, der nach `every` (alle Kalender) nicht frei ist. */
+export function by_day(list: Entry[], most: number, now = new Date(), fits = Infinity, every = list): { day: Date; entries: { entry: Entry; until?: Date }[]; more: number }[] {
   const today = day_start(now), days = new Map<number, { entry: Entry; until?: Date }[]>([[+today, []]]);
   for (const entry of list) {
     if (+entry.end <= +now) continue;
-    const first = new Date(Math.max(+today, +day_start(entry.start))), last = day_start(new Date(+entry.end - 1)), at = days.get(+first) ?? [];
+    const last = day_start(new Date(+entry.end - 1)); let first = new Date(Math.max(+today, +day_start(entry.start))); while (entry.calendar.work && first < last && is_off(every, first)) first = day_start(first, 1);
+    const at = days.get(+first) ?? [];
     at.push({ entry, until: +last > +first ? last : undefined }); days.set(+first, at);
   }
-  return [...days].sort(([a], [b]) => a - b).slice(0, most).map(([day, entries]) => ({ day: new Date(day), entries }));
+  return [...days].sort(([a], [b]) => a - b).slice(0, most).map(([at, entries]) => { const day = new Date(at), until = new Map(entries.map((x) => [x.entry, x.until])); return { day, more: Math.max(0, entries.length - fits), entries: ranked(ranked(entries.map((x) => x.entry), day).slice(0, fits), day, true).map((entry) => ({ entry, until: until.get(entry) })) }; });
 }
 /** „Heute“, „Morgen“, sonst der Wochentag. Was schon läuft, zählt zu heute. */
 export function day_name(d: Date, now = new Date()): string {

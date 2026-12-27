@@ -62,8 +62,9 @@ test("Termine am Telefon: Uhrzeit zuerst, Urlaub nicht heute, Arbeit nur an Arbe
   assert.deepEqual(names(14, new Date(2026, 11, 14, 10)), ["Planung", "Essen", "Spritze", "Ablage"], "die nächste rückt nach");
   assert.deepEqual(names(15), ["Urlaub"], "morgen steht der Urlaub da, die Arbeit nicht"); assert.deepEqual(names(15, new Date(2026, 11, 15, 7)), [], "heute nicht");
   assert.deepEqual(names(16, new Date(2026, 11, 16, 7)), ["Feiertag"], "auch am Feiertag keine Arbeit, er selbst bleibt"); assert.deepEqual(names(17), ["Daily"]);
+  const desk = (fits?: number) => { const d = by_day(list, 1, start, fits)[0]; return [...d.entries.map((x) => x.entry.title), d.more]; }; assert.deepEqual(desk(), ["Daily", "Planung", "Essen", "Spritze", "Ablage", "Putzen", 0]); assert.deepEqual(desk(4), ["Daily", "Essen", "Spritze", "Ablage", 2], "Privates verdrängt die zweite Besprechung"); assert.deepEqual(desk(6).slice(0, 2), ["Daily", "Planung"], "gezeigt nach Uhrzeit");
   const half = [at(leave, 14, "12:00", "17:00", "Halber Tag"), at(job, 14, "08:45", "09:15", "Daily")]; assert.equal(relevant(half, start, 7).length, 2, "nur Ganztägiges macht frei");
-  const over = [whole(office, 15, 18, "Messe"), whole(leave, 15, 16, "Urlaub")]; assert.equal(relevant(over, start, 7).length, 2, "teils frei: bleibt in der Woche"); assert.deepEqual([14, 15, 16].map((n) => ranked_day(over, new Date(2026, 11, n), start).map((e) => e.title)), [[], ["Urlaub"], ["Messe"]], "aber nicht am freien Tag"); assert.equal(relevant([whole(office, 13, 15, "x"), whole(leave, 14, 15, "y")], start, 7).length, 1, "zählt erst ab heute");
+  const over = [whole(office, 15, 18, "Messe"), whole(leave, 15, 16, "Urlaub")]; assert.equal(relevant(over, start, 7).length, 2, "teils frei: bleibt in der Woche"); assert.deepEqual([14, 15, 16].map((n) => ranked_day(over, new Date(2026, 11, n), start).map((e) => e.title)), [[], ["Urlaub"], ["Messe"]], "aber nicht am freien Tag"); assert.deepEqual(by_day([over[0]], 9, start, 4, over).map((d) => [d.day.getDate(), ...d.entries.map((x) => x.entry.title)]), [[14], [16, "Messe"]], "am Desktop ab dem ersten Arbeitstag"); assert.equal(relevant([whole(office, 13, 15, "x"), whole(leave, 14, 15, "y")], start, 7).length, 1, "zählt erst ab heute");
 });
 test("Laden: Arbeit an freien Tagen fehlt überall, geänderte Einstellung lädt neu", async () => {
   const job = { entity: "calendar.t_job", icon: "a", work: true }, leave = { entity: "calendar.t_leave", icon: "b", off: true }, now = new Date(2026, 11, 14, 7);
@@ -74,7 +75,7 @@ test("Laden: Arbeit an freien Tagen fehlt überall, geänderte Einstellung lädt
 test("Tage mit Terminen: heute immer, leere Tage nie, Mehrtägiges einmal mit Ende", () => {
   const at = (h: number, d = 12) => new Date(2026, 0, d, h).toISOString(), list = [all("vorbei", "2026-01-11", "2026-01-12"), all("lang", "2026-01-10", "2026-01-14"), to_entry({ summary: "früh", start: { dateTime: at(8) }, end: { dateTime: at(9) } }, cal), all("Mittwoch", "2026-01-14", "2026-01-15"), all("spät", "2026-01-20", "2026-01-21")];
   const show = (l: typeof list, most: number, now: Date) => by_day(l, most, now).map((d) => [d.day.getDate(), ...d.entries.map((e) => e.entry.title + (e.until ? " bis " + e.until.getDate() : ""))]);
-  assert.deepEqual(show(list, 5, new Date(2026, 0, 12, 7)), [[12, "lang bis 13", "früh"], [14, "Mittwoch"], [20, "spät"]]); assert.deepEqual(show(list, 2, new Date(2026, 0, 12, 10)), [[12, "lang bis 13"], [14, "Mittwoch"]]);
+  assert.deepEqual(show(list, 5, new Date(2026, 0, 12, 7)), [[12, "früh", "lang bis 13"], [14, "Mittwoch"], [20, "spät"]]); assert.deepEqual(show(list, 2, new Date(2026, 0, 12, 10)), [[12, "lang bis 13"], [14, "Mittwoch"]]);
   assert.deepEqual(show(list, 5, new Date(2026, 0, 13, 7)), [[13, "lang"], [14, "Mittwoch"], [20, "spät"]]); assert.deepEqual(show([], 5, day), [[12]]);
 });
 test("Skala: runde Werte, höchstens fünf, alles liegt darin", () => {

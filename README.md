@@ -164,6 +164,7 @@ grid: sensor.grid_power       # positive: using grid power, negative: feeding in
 
 The phone shows two events a day: first those with a time, then all-day events in the order of the calendars. Of the `work` calendars only the next event
 comes first, further meetings follow after everything else. `today: false` keeps a calendar out of today's row on the phone, `timed: true` ignores its all-day events.
+The desktop picks four events a day the same way and shows them by time. A number tells how many are missing.
 
 | Key of `running` | Meaning |
 |---|---|
