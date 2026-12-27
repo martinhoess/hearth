@@ -7,7 +7,7 @@ export const tokens = css`
     --h-ink: #ece7dd; --h-soft: #a89f92; --h-line: #37322c; --h-on-light: #1a1815;
     --h-light: #e6c07a; --h-heat: #e59a62; --h-cool: #8fb0d6; --h-good: #9dbd90; --h-bad: #e2806f; --h-warn: #e6c07a; --h-plum: #b9a2d8;
     --h-r-card: 14px; --h-r-btn: 10px; --h-xs: .78125rem; --h-s: .90625rem; --h-m: 1rem; --h-l: 1.3125rem; --h-xl: 1.75rem;
-    --h-row: 56px;  /* Laufbalken, Termine und Räume gleich hoch */
+    --h-row: 56px;  /* Laufbalken, Termine, Räume und alles auf der Geräteseite gleich hoch */
     --h-quick: .12s; --h-move: .26s;
     color-scheme: dark; color: var(--h-ink); font: 400 1rem/1.5 "Hearth Rubik", Rubik, system-ui, sans-serif;
   }

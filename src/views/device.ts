@@ -54,12 +54,13 @@ export class HearthDevice extends HearthElement {
     .hub small { font-size: var(--h-s); color: var(--h-soft); } .hub:disabled { opacity: .45; }
     .hub.armed { background: color-mix(in srgb, var(--h-bad) 30%, var(--h-card)); } .hub.armed ha-icon { color: var(--h-ink); }
     .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .tile { --c: var(--h-cool); display: flex; align-items: center; gap: 12px; min-block-size: 64px; padding-inline: 14px 8px; border-radius: var(--h-r-card); background: var(--h-card); text-align: start; } .tile ha-icon { --mdc-icon-size: 24px; color: var(--h-soft); }
+    .tile { --c: var(--h-cool); display: flex; align-items: center; gap: 12px; min-block-size: var(--h-row); padding-inline: 14px 8px; border-radius: var(--h-r-card); background: var(--h-card); text-align: start; } .tile ha-icon { --mdc-icon-size: 24px; color: var(--h-soft); }
     .tile span { display: grid; line-height: 1.3; } .tile b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tile small { font-size: var(--h-s); color: var(--h-soft); }
     .tile.on { background: var(--h-raised); } .tile.on ha-icon { color: var(--c); } .tile[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--h-high); }
     .panel { background: var(--h-card); border-radius: var(--h-r-card); padding: 8px; display: grid; gap: 8px; }
     .seg { display: flex; padding: 3px; border-radius: var(--h-r-btn); background: var(--h-bar); } .seg button { flex: 1 1 0; display: grid; place-items: center; min-block-size: 44px; border-radius: 8px; font-size: var(--h-s); white-space: nowrap; color: var(--h-soft); } .seg ha-icon { --mdc-icon-size: 20px; }
     .seg button[aria-pressed="true"] { background: var(--h-ink); color: var(--h-on-light); } .seg .armed { background: color-mix(in srgb, var(--h-good) 28%, var(--h-raised)); color: var(--h-ink); }
+    .seg.row { block-size: var(--h-row); padding: 4px; border-radius: var(--h-r-card); background: var(--h-card); } .seg.row button { border-radius: var(--h-r-btn); }  /* ohne Überschrift, wie die Modusleiste */
     .which { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-block-size: 36px; } .which button { min-block-size: 36px; padding-inline: 12px; border-radius: 18px; font-size: var(--h-s); color: var(--h-soft); } .which button[aria-pressed="true"] { background: var(--h-high); color: var(--h-ink); }
     .which b { font-weight: 500; font-size: var(--h-s); padding-inline-start: 8px; } .which .drop { min-block-size: 44px; display: flex; align-items: center; gap: 4px; margin-inline-start: auto; } .drop ha-icon { --mdc-icon-size: 18px; }
     .info { display: flex; justify-content: center; gap: 18px; padding-block-start: 6px; font-size: var(--h-s); color: var(--h-soft); } .info span { display: flex; align-items: center; gap: 4px; } .info ha-icon { --mdc-icon-size: 16px; }
@@ -120,9 +121,9 @@ export class HearthDevice extends HearthElement {
   private swing(a: State["attributes"]) {
     const id = this.entity, angles = this.angles, now = this.hass.states[this.angle ?? ""]?.state, on = !!a.oscillating, turns = (a.supported_features & FAN.direction) !== 0; if (!(a.supported_features & FAN.oscillate) || !(angles.length || turns)) return nothing;
     const swing = (oscillating: boolean) => (on === oscillating ? undefined : this.call(id, "fan.oscillate", { oscillating })), turn = (direction: string) => () => this.call(id, "fan.set_direction", { direction });
-    return html`<div class="panel"><div class="seg">${turns ? html`<button type="button" aria-label=${t("Nach links")} @click=${turn("reverse")}>${icon("chevron-left")}</button>` : nothing}<button type="button" aria-pressed=${!on} aria-label=${t("Nicht schwenken")} @click=${() => swing(false)}>${t("Aus")}</button>
+    return html`<div class="seg row">${turns ? html`<button type="button" aria-label=${t("Nach links")} @click=${turn("reverse")}>${icon("chevron-left")}</button>` : nothing}<button type="button" aria-pressed=${!on} aria-label=${t("Nicht schwenken")} @click=${() => swing(false)}>${t("Aus")}</button>
         ${angles.length ? angles.map((v) => html`<button type="button" aria-pressed=${on && v === now} @click=${async () => { if (v === now || (await this.call(this.angle!, "select.select_option", { option: v }))) await swing(true); }}>${v.trim()}°</button>`) : html`<button type="button" aria-pressed=${on} aria-label=${t("Schwenken")} @click=${() => swing(true)}>${t("An")}</button>`}
-        ${turns ? html`<button type="button" aria-label=${t("Nach rechts")} @click=${turn("forward")}>${icon("chevron-right")}</button>` : nothing}</div></div>`;
+        ${turns ? html`<button type="button" aria-label=${t("Nach rechts")} @click=${turn("forward")}>${icon("chevron-right")}</button>` : nothing}</div>`;
   }
   private mode_picks(modes: Pick[], value: string | undefined, service: string, field: string, least = 2) {
     return modes.length < least ? nothing : html`<hearth-picks captions .options=${modes} .value=${value} @pick=${(e: CustomEvent<string>) => this.call(this.entity, service, { [field]: e.detail })}></hearth-picks>`;

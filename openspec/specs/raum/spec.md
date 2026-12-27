@@ -32,6 +32,10 @@ Die Geräteseite SHALL einen Ring für die wichtigste Größe des Geräts zeigen
 - **WHEN** die Zahl der Kacheln ungerade ist
 - **THEN** füllen Temperatur, Feuchte und Leistung den freien Platz, sonst stehen sie klein darunter (Beleg: `tools/browser.py`, „Messwerte füllen die Lücke“ und „Messwerte als Zeile“)
 
+#### Scenario: Gleiche Höhe
+- **WHEN** Modusleiste, Regler, Kacheln und die Auswahl fürs Schwenken untereinander stehen
+- **THEN** sind sie gleich hoch, wie die Räume auf der Startseite (Beleg: `tools/browser.py`, „alle Zeilen gleich hoch“ und „Regler so hoch wie die Kacheln“)
+
 #### Scenario: Neben dem Ring
 - **WHEN** die Geräteseite am Desktop geöffnet wird
 - **THEN** steht die Bedienung rechts vom Ring (Beleg: `tools/browser.py`, „Bedienung neben dem Ring“)

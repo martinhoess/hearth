@@ -30,7 +30,7 @@ export class HearthSlider extends LitElement {
     .bar { position: relative; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
     input { appearance: none; -webkit-appearance: none; display: block; inline-size: 100%; block-size: 48px; margin: 0; border-radius: var(--h-r-btn); pointer-events: none;
       background: linear-gradient(90deg, color-mix(in srgb, var(--c, var(--h-soft)) 75%, #5a4a30) var(--p), var(--h-raised) 0); }
-    :host([tall]) input { block-size: 58px; border-radius: var(--h-r-card); }
+    :host([tall]) input { block-size: var(--h-row); border-radius: var(--h-r-card); }
     input::-webkit-slider-thumb { -webkit-appearance: none; inline-size: 6px; block-size: 26px; border-radius: 3px; background: #fff; margin-inline: 6px; }
     input::-moz-range-thumb { inline-size: 6px; block-size: 26px; border: 0; border-radius: 3px; background: #fff; }
     input:disabled { opacity: .45; }

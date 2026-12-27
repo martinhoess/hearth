@@ -10,8 +10,8 @@ export class HearthPicks extends LitElement {
   declare options: Pick[]; declare value?: string; declare captions: boolean;
   constructor() { super(); this.options = []; this.captions = false; }
   static override styles = [shared, css`
-    div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: var(--h-r-card); background: var(--h-card); }
-    button { min-block-size: 48px; border-radius: var(--h-r-btn); display: grid; place-items: center; align-content: center; gap: 3px; font-weight: 500; color: var(--h-soft); }
+    div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; block-size: var(--h-row); padding: 4px; border-radius: var(--h-r-card); background: var(--h-card); }
+    button { border-radius: var(--h-r-btn); display: grid; place-items: center; align-content: center; gap: 3px; font-weight: 500; color: var(--h-soft); }
     .few button { grid-auto-flow: column; justify-content: center; gap: 7px; } .few ha-icon { --mdc-icon-size: 20px; } .few small { font-size: var(--h-s); }
     small { font-size: var(--h-xs); font-weight: 400; line-height: 1.2; }
     button[aria-pressed="true"] { background: var(--h-ink); color: var(--h-on-light); }
