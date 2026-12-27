@@ -175,7 +175,7 @@ The desktop picks four events a day the same way and shows them by time. A numbe
 | `url` | a tap opens this address instead, for example another app |
 | `press` | a tap presses this button instead. A link to `…#press/button.speaker_stop` does the same, for example from a notification |
 | `cancel` | the second tap cancels the next timer of this `timer_list` |
-| `color` | as above. `warn` also moves the entry to the front |
+| `color` | as above, or any `#rrggbb` to match other displays. `warn` also moves the entry to the front |
 | `alarm` | hides everything else while it is on |
 
 Calendars take the same colors plus `soft`, and `trim` drops a suffix from their titles. A place in `keys` can also hold a sensor, a tap then shows its history. Rooms without `keys` show their first four devices.

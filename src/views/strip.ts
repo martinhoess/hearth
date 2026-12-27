@@ -19,7 +19,7 @@ export class HearthStrip extends HearthElement {
     .run { position: relative; flex: 1 1 0; display: flex; align-items: center; gap: 9px; block-size: var(--h-row); padding-inline: 12px; border-radius: var(--h-r-card); background: var(--h-card); overflow: hidden; text-align: start; color: inherit; text-decoration: none; }
     .run > * { position: relative; }
     .run > i { position: absolute; inset-block: 0; inset-inline-start: 0; background: color-mix(in srgb, var(--c) 38%, transparent); }
-    ha-icon { color: var(--c); }
+    ha-icon { color: oklch(from var(--c) max(l, .65) c h); }  /* ein dunkles Lila wäre auf der Karte kaum zu sehen */
     span { font-size: var(--h-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     b { margin-inline-start: auto; font-weight: 500; font-size: var(--h-m); font-variant-numeric: tabular-nums; }
     .tight span { display: none; }
@@ -39,7 +39,7 @@ export class HearthStrip extends HearthElement {
     const s = this.hass.states, list = running_now(this.hass, this.config.running); this.counting = list.some((r) => r.until);
     return html`<div class=${list.length > 2 ? "tight" : ""}>${list.map((r) => {
       const left = left_text(s[r.left ?? ""]) || until_text(s[r.until ?? ""]) || (r.press ? t("Stopp") : ""), armed = this.arm.is(this.key(r)), what = r.press || r.cancel ? t(", beenden") : "", done = done_percent(s, r);
-      const look = `run ${r.alarm ? "alarm" : armed ? "armed" : ""}`, color = `--c:var(--h-${r.color ?? "good"})`, say = (left && !r.press ? t("{}, noch {}", r.name, left) : r.name) + what;
+      const look = `run ${r.alarm ? "alarm" : armed ? "armed" : ""}`, color = `--c:${r.color?.startsWith("#") ? r.color : `var(--h-${r.color ?? "good"})`}`, say = (left && !r.press ? t("{}, noch {}", r.name, left) : r.name) + what;
       const inside = html`<i style="inline-size:${done}%"></i>${icon(armed ? "lock-open-variant" : r.icon)}<span>${r.name}</span>${left ? html`<b>${left}</b>` : nothing}`;
       return r.url && !r.press && !r.cancel ? html`<a class=${look} style=${color} aria-label=${say} href=${r.url} target="_blank" rel="noopener">${inside}</a>`  // ein echter Link: nur den reicht die App an andere Apps weiter
         : html`<button type="button" class=${look} style=${color} aria-label=${say} ?disabled=${!(r.open || r.press || r.cancel)} @click=${() => this.tap(r)}>${inside}</button>`; })}</div>`;

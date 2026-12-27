@@ -18,6 +18,10 @@ Die Startseite SHALL fest über der Leiste zeigen, was gerade läuft, auch beim 
 - **WHEN** kein Eintrag läuft
 - **THEN** ist die Zeile leer und die Räume stehen an derselben Stelle wie sonst (Beleg: `tools/browser.py`, „Zeile leer, nichts springt“)
 
+#### Scenario: Eigene Farbe
+- **WHEN** ein Eintrag seine Farbe als `#rrggbb` nennt
+- **THEN** haben Symbol und Füllung diese Farbe, damit sie zu anderen Anzeigen passt (Beleg: `tools/browser.py`, „Laufbalken in der eigenen Farbe“)
+
 #### Scenario: Restzeit
 - **WHEN** ein Gerät mit 42 Minuten Rest läuft
 - **THEN** steht dort „0:42“, gleich ob die Einheit Minuten oder Stunden ist (Beleg: `test/home.test.ts`, „Restzeit“)
