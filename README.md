@@ -168,7 +168,7 @@ The desktop picks four events a day the same way and shows them by time. A numbe
 
 | Key of `running` | Meaning |
 |---|---|
-| `states` | states that count as running. Without it, everything except `off`, `unknown` and `unavailable` does |
+| `states` | states that count as running, `"*On Battery*"` matches every state that contains it. Without it, everything except `off`, `unknown` and `unavailable` does |
 | `left`, `until` | time left, or the moment it ends |
 | `progress` | percent. Without it the bar fills from start to end |
 | `phase` | sensor that says what the device is doing, such as rinsing. It shows in the bar, on the tile of the room the entry opens, and in the row of the device whose `active` is the same entity |

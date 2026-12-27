@@ -24,7 +24,9 @@ function urgency(states: Hass["states"], r: Running, now: number): number {
   const m = r.until ? (Date.parse(states[r.until]?.state ?? "") - now) / 6e4 : minutes_left(states[r.left ?? ""]);
   return r.color === "warn" ? -Number.MAX_VALUE : m > 0 ? m : Number.MAX_VALUE;
 }
-const runs = (h: Hass, r: Running) => (r.states ? r.states.includes(h.states[r.entity]?.state ?? "") : is_on(h.states[r.entity]));
+/** `*On Battery*` trifft jeden Zustand, der das enthält: Eine USV hängt weitere Angaben an. */
+const fits = (want: string, state: string) => (want.length > 2 && want.startsWith("*") && want.endsWith("*") ? state.includes(want.slice(1, -1)) : want === state);
+const runs = (h: Hass, r: Running) => (r.states ? r.states.some((x) => fits(x, h.states[r.entity]?.state ?? "")) : is_on(h.states[r.entity]));
 /** Was gerade läuft, Dringendes zuerst, bei Gleichstand wie eingestellt. Eine Meldung verdrängt alles andere, mehr als drei passen nicht. */
 export function running_now(h: Hass, list: Running[], now = Date.now()): Running[] {
   const on = list.filter((r) => (!r.cancel || +(h.states[r.cancel]?.state ?? 0) > 0) && runs(h, r)), alarm = on.filter((r) => r.alarm);

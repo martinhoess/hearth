@@ -100,3 +100,8 @@ test("Phase: eigenes Wort, sonst das von Home Assistant, leer blendet aus", () =
   assert.equal(phase_text(g, one), ""); assert.equal(phase_text(g, two), "Trocknen"); assert.equal(phase_in(g, [one, two], "bath")?.name, "B", "wer nichts sagt, wird übersprungen"); assert.equal(phase_in(g, [one, two], "office"), undefined);
   put("sensor.a", "Rinse"); assert.equal(phase_text(g, one), "HA Rinse"); assert.equal(phase_in(g, [one, two], "bath")?.name, "A"); put("binary_sensor.a", "off"); assert.equal(phase_in(g, [one, two], "bath")?.name, "B"); put("sensor.b", "unknown"); assert.equal(phase_in(g, [one, two], "bath"), undefined);
 });
+test("Laufbalken: Platzhalter im Zustand", () => {
+  const g = make_hass() as any, ups = { entity: "sensor.ups_state", name: "USV", icon: "a", states: ["*On Battery*"], color: "warn" as const }, runs = (state: string, r = ups) => { g.states["sensor.ups_state"] = { entity_id: "sensor.ups_state", state, attributes: {} }; return running_now(g, [r]).length === 1; };
+  assert.deepEqual(["On Battery", "On Battery, Battery Discharging", "Alarm, On Battery, Low Battery", "Online, Battery Charging", "Online", "unavailable"].map((x) => runs(x)), [true, true, true, false, false, false]);
+  assert.equal(runs("running late", { ...ups, states: ["running"] }), false, "ohne Sterne weiter genau"); delete g.states["sensor.ups_state"]; assert.equal(running_now(g, [ups]).length, 0);
+});
