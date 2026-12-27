@@ -34,7 +34,7 @@ Die Einstellungen eines Hauses stehen in dessen Repo.
 ## Release
 
 Version in `package.json`, Tag `v<Version>` auf GitHub, angehängt alle Dateien aus `dist/` (`hearth.js`, `rubik.woff2`, `rubik-license.txt`). HACS lädt genau diese Anhänge.
-Den Tag nicht vorher pushen, sondern von `gh release create v<Version> --target main <Dateien>` anlegen lassen. Sonst läuft „Validate“ los, bevor die Anhänge da sind, und wird rot.
+Den Tag legt `gh release create v<Version> --target main <Dateien>` an. Der Lauf „Validate“ für den Tag wird manchmal rot („images“, „hacsjson“), obwohl derselbe Stand auf `main` grün ist: GitHub liefert die Dateien am neuen Tag noch nicht aus. Dann `gh run rerun <ID> --failed`.
 Beleg: Die SHA-256 der Anhänge ist gleich der von `dist/`, der Workflow „Validate“ ist grün.
 
 ## Nicht abgedeckt

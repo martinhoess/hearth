@@ -18,7 +18,8 @@ const FLOWS: Record<string, string> = { focus: "Direkt", diffuse: "Indirekt" };
 const mode_icon = (m: string) => MODE_ICON.find(([r]) => r.test(m))?.[1];
 const MINUTES = [15, 30, 45, 60, 120, 240];
 
-const tone = (x: { tone?: string }) => (x.tone ? `color:var(--h-${x.tone})` : "");
+/** Nur Auffälliges bekommt Farbe. */
+const tone = (x: { tone?: string }) => (x.tone && x.tone !== "ink" ? `color:var(--h-${x.tone})` : "");
 
 /** Seite eines Geräts: ein Ring für das, was zählt, die Mitte schaltet. Ventilator: Stärke, Heizung: Temperatur, reiner Schalter: Laufzeit. Zeigt nur, was das Gerät meldet. */
 export class HearthDevice extends HearthElement {
