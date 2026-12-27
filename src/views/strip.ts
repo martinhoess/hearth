@@ -4,14 +4,14 @@ import { shared } from "../base/style.ts";
 import { t } from "../base/text.ts";
 import { icon } from "../base/icon.ts";
 import { type Config, type Running, cancel_next } from "../base/ha.ts";
-import { done_percent, left_text, running_now, until_text } from "../base/home.ts";
+import { done_percent, left_text, phase_text, run_color, running_now, until_text } from "../base/home.ts";
 
 /** Was gerade läuft. Steht fest über der Leiste. Der Platz bleibt auch leer stehen, damit darüber nichts springt. */
 export class HearthStrip extends HearthElement {
   static override properties = { config: { attribute: false }, column: { type: Boolean } };
   declare config: Config; /** Desktop: untereinander, der Platz für drei bleibt frei */ declare column: boolean; private counting = false; private arm = new Arm(this);
   constructor() { super(); new Every(this, 60e3, () => this.requestUpdate(), () => !this.counting); }
-  protected override watched() { return this.config.running.flatMap((r) => [r.entity, r.left, r.until, r.progress, r.cancel]).filter((x): x is string => !!x); }
+  protected override watched() { return this.config.running.flatMap((r) => [r.entity, r.left, r.until, r.progress, r.cancel, r.phase]).filter((x): x is string => !!x); }
   static override styles = [shared, css`
     :host { block-size: var(--h-row); flex: none; }
     div { display: flex; gap: 8px; }
@@ -21,7 +21,8 @@ export class HearthStrip extends HearthElement {
     .run > i { position: absolute; inset-block: 0; inset-inline-start: 0; background: color-mix(in srgb, var(--c) 38%, transparent); }
     ha-icon { color: oklch(from var(--c) max(l, .65) c h); }  /* ein dunkles Lila wäre auf der Karte kaum zu sehen */
     span { font-size: var(--h-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    b { margin-inline-start: auto; font-weight: 500; font-size: var(--h-m); font-variant-numeric: tabular-nums; }
+    small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: var(--h-xs); line-height: 1.3; color: color-mix(in srgb, currentColor 90%, transparent); } span:has(small) { line-height: 1.3; }
+    b { flex: none; margin-inline-start: auto; font-weight: 500; font-size: var(--h-m); font-variant-numeric: tabular-nums; }
     .tight span { display: none; }
     .armed { box-shadow: inset 0 0 0 2px var(--h-bad); }
     .alarm i { background: var(--h-bad); }
@@ -38,9 +39,9 @@ export class HearthStrip extends HearthElement {
   protected override render() {
     const s = this.hass.states, list = running_now(this.hass, this.config.running); this.counting = list.some((r) => r.until);
     return html`<div class=${list.length > 2 ? "tight" : ""}>${list.map((r) => {
-      const left = left_text(s[r.left ?? ""]) || until_text(s[r.until ?? ""]) || (r.press ? t("Stopp") : ""), armed = this.arm.is(this.key(r)), what = r.press || r.cancel ? t(", beenden") : "", done = done_percent(s, r);
-      const look = `run ${r.alarm ? "alarm" : armed ? "armed" : ""}`, color = `--c:${r.color?.startsWith("#") ? r.color : `var(--h-${r.color ?? "good"})`}`, say = (left && !r.press ? t("{}, noch {}", r.name, left) : r.name) + what;
-      const inside = html`<i style="inline-size:${done}%"></i>${icon(armed ? "lock-open-variant" : r.icon)}<span>${r.name}</span>${left ? html`<b>${left}</b>` : nothing}`;
+      const left = left_text(s[r.left ?? ""]) || until_text(s[r.until ?? ""]) || (r.press ? t("Stopp") : ""), armed = this.arm.is(this.key(r)), what = r.press || r.cancel ? t(", beenden") : "", done = done_percent(s, r), phase = phase_text(this.hass, r);
+      const look = `run ${r.alarm ? "alarm" : armed ? "armed" : ""}`, color = `--c:${run_color(r)}`, title = r.name + (phase ? ", " + phase : ""), say = (left && !r.press ? t("{}, noch {}", title, left) : title) + what;
+      const inside = html`<i style="inline-size:${done}%"></i>${icon(armed ? "lock-open-variant" : r.icon)}<span>${r.name}${phase ? html`<small>${phase}</small>` : nothing}</span>${left ? html`<b>${left}</b>` : nothing}`;
       return r.url && !r.press && !r.cancel ? html`<a class=${look} style=${color} aria-label=${say} href=${r.url} target="_blank" rel="noopener">${inside}</a>`  // ein echter Link: nur den reicht die App an andere Apps weiter
         : html`<button type="button" class=${look} style=${color} aria-label=${say} ?disabled=${!(r.open || r.press || r.cancel)} @click=${() => this.tap(r)}>${inside}</button>`; })}</div>`;
   }

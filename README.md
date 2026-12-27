@@ -171,6 +171,8 @@ The desktop picks four events a day the same way and shows them by time. A numbe
 | `states` | states that count as running. Without it, everything except `off`, `unknown` and `unavailable` does |
 | `left`, `until` | time left, or the moment it ends |
 | `progress` | percent. Without it the bar fills from start to end |
+| `phase` | sensor that says what the device is doing, such as rinsing. It shows in the bar, on the tile of the room the entry opens, and in the row of the device whose `active` is the same entity |
+| `labels` | your words for the phases, `{ Dry: Drying }`. An empty one hides the phase |
 | `open` | what a tap opens: `room/<area>`, `device/<entity>` or `page/<name>` |
 | `url` | a tap opens this address instead, for example another app |
 | `press` | a tap presses this button instead. A link to `…#press/button.speaker_stop` does the same, for example from a notification |

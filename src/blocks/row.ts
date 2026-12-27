@@ -3,6 +3,7 @@ import { shared } from "../base/style.ts";
 import { t } from "../base/text.ts";
 import { state_icon, icon } from "../base/icon.ts";
 import { clock, color_of, is_active, lost } from "../base/ha.ts";
+import { phase_text } from "../base/home.ts";
 import { HearthSwitch, has_controls } from "./switch.ts";
 
 /** Eine Gerätezeile: Symbol, Name, nächste Schaltung, Geräteseite, Schalter. */
@@ -25,11 +26,14 @@ export class HearthRow extends HearthSwitch {
     .switch.armed::before { outline: 2px solid var(--h-bad); outline-offset: 2px; }
     .switch:disabled { opacity: .4; }
   `];
+  /** Der Eintrag im Laufbalken zu diesem Gerät, wenn er eine Phase nennt. */
+  private get run() { const a = this.option?.active; return a ? this.config.running.find((r) => r.phase && r.entity === a) : undefined; }
+  protected override watched() { const p = this.run?.phase; return p ? [...super.watched(), p] : super.watched(); }
   protected override render() {
-    const h = this.hass, id = this.entity, s = this.state, on = this.on, o = this.option, name = this.label, armed = this.armed, plan = this.plan;
+    const h = this.hass, id = this.entity, s = this.state, on = this.on, o = this.option, name = this.label, armed = this.armed, plan = this.plan, run = this.run;
     return html`<div class="row ${on ? "on" : ""}" style="--c:var(--h-${color_of(id, o)})" @pointerdown=${this.down} @pointermove=${this.move} @pointerup=${this.up} @pointercancel=${this.up} @contextmenu=${this.menu}>
       ${armed ? icon("lock-open-variant") : state_icon(h, s, o?.icon)}
-      <span class="name">${name}${armed ? html`<small>${t("zum Bestätigen noch einmal tippen")}</small>` : lost(s) ? html`<small>${t("nicht erreichbar")}</small>` : plan ? html`<small>${plan.what === "off" ? t("aus um {}", clock(plan.at)) : t("an um {}", clock(plan.at))}</small>` : o?.active && is_active(h, id, o) ? html`<small>${t("läuft")}</small>` : nothing}</span>
+      <span class="name">${name}${armed ? html`<small>${t("zum Bestätigen noch einmal tippen")}</small>` : lost(s) ? html`<small>${t("nicht erreichbar")}</small>` : plan ? html`<small>${plan.what === "off" ? t("aus um {}", clock(plan.at)) : t("an um {}", clock(plan.at))}</small>` : o?.active && is_active(h, id, o) ? html`<small>${(run && phase_text(h, run)) || t("läuft")}</small>` : nothing}</span>
       ${this.page ? html`<button type="button" class="more ${plan ? "planned" : ""}" aria-label=${t("{} einstellen", name)} @click=${this.details}>${icon(has_controls(id) ? "tune-variant" : "timer-outline")}</button>` : nothing}
       <button type="button" class="switch ${armed ? "armed" : ""}" aria-pressed=${on} aria-label=${name} ?disabled=${lost(s)} @click=${this.press}></button>
     </div>`;

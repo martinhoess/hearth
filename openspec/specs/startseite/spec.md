@@ -22,6 +22,10 @@ Die Startseite SHALL fest über der Leiste zeigen, was gerade läuft, auch beim 
 - **WHEN** ein Eintrag seine Farbe als `#rrggbb` nennt
 - **THEN** haben Symbol und Füllung diese Farbe, damit sie zu anderen Anzeigen passt (Beleg: `tools/browser.py`, „Laufbalken in der eigenen Farbe“)
 
+#### Scenario: Phase
+- **WHEN** ein laufendes Gerät in `phase` sagt, was es gerade tut
+- **THEN** steht das im Laufbalken unter dem Namen und in der Kachel des Raums, den es öffnet, anstelle der Feuchte, auf der Raumseite in der Zeile des Geräts; ein leeres Wort in `labels` blendet es aus (Beleg: `tools/browser.py`, „Phase im Laufbalken“, „Phase in der Raumkachel“, „leeres Wort“, „Phase in der Gerätezeile“, „lange Phase“; `test/home.test.ts`, „Phase“)
+
 #### Scenario: Restzeit
 - **WHEN** ein Gerät mit 42 Minuten Rest läuft
 - **THEN** steht dort „0:42“, gleich ob die Einheit Minuten oder Stunden ist (Beleg: `test/home.test.ts`, „Restzeit“)

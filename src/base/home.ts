@@ -24,11 +24,21 @@ function urgency(states: Hass["states"], r: Running, now: number): number {
   const m = r.until ? (Date.parse(states[r.until]?.state ?? "") - now) / 6e4 : minutes_left(states[r.left ?? ""]);
   return r.color === "warn" ? -Number.MAX_VALUE : m > 0 ? m : Number.MAX_VALUE;
 }
+const runs = (h: Hass, r: Running) => (r.states ? r.states.includes(h.states[r.entity]?.state ?? "") : is_on(h.states[r.entity]));
 /** Was gerade läuft, Dringendes zuerst, bei Gleichstand wie eingestellt. Eine Meldung verdrängt alles andere, mehr als drei passen nicht. */
 export function running_now(h: Hass, list: Running[], now = Date.now()): Running[] {
-  const on = list.filter((r) => (!r.cancel || +(h.states[r.cancel]?.state ?? 0) > 0) && (r.states ? r.states.includes(h.states[r.entity]?.state ?? "") : is_on(h.states[r.entity]))), alarm = on.filter((r) => r.alarm);
+  const on = list.filter((r) => (!r.cancel || +(h.states[r.cancel]?.state ?? 0) > 0) && runs(h, r)), alarm = on.filter((r) => r.alarm);
   return (alarm.length ? alarm : on).map((r) => ({ r, at: urgency(h.states, r, now) })).sort((a, b) => a.at - b.at).slice(0, 3).map((x) => x.r);
 }
+
+/** Farbe eines Eintrags, aus der Palette oder frei gewählt. */
+export const run_color = (r: Running) => (r.color?.startsWith("#") ? r.color : `var(--h-${r.color ?? "good"})`);
+/** Was ein laufendes Gerät gerade tut, etwa „Trocknen“. Leer, wenn es nichts meldet. */
+export function phase_text(h: Hass, r: Running): string {
+  const s = h.states[r.phase ?? ""]; return lost(s) ? "" : r.labels?.[s!.state] ?? h.formatEntityState?.(s!) ?? s!.state;
+}
+/** Das erste laufende Gerät, das diesen Raum öffnet und eine Phase nennt. */
+export const phase_in = (h: Hass, list: Running[], area: string) => list.find((r) => r.phase && r.open === "room/" + area && runs(h, r) && phase_text(h, r));
 
 /** Montag bis Freitag, und keiner der Kalender (Urlaub, Feiertage) läuft. */
 export const is_workday = (h: Hass, off: string[], now = new Date()) => now.getDay() % 6 !== 0 && !off.some((id) => h.states[id]?.state === "on");

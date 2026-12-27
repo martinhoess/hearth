@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { config, make_hass } from "./fixture.ts";
-import { in_season, done_percent, flow_of, is_workday, key_shown, left_text, running_now, until_text } from "../src/base/home.ts";
+import { phase_in, phase_text, in_season, done_percent, flow_of, is_workday, key_shown, left_text, running_now, until_text } from "../src/base/home.ts";
 import { by_day, day_name, load_week, on_day, ranked_day, relevant, to_entry } from "../src/base/calendar.ts";
 import { ticks } from "../src/base/chart.ts";
 
@@ -93,4 +93,10 @@ test("Woche: antwortet ein Kalender nicht, gilt sein letzter Stand, und es wird 
   assert.equal((await load_week(h, config.calendars)).length, 8); const n = log.length; await load_week(h, config.calendars); assert.equal(log.length, n);
   broken = config.calendars.map((c) => c.entity); assert.equal((await load_week(h, config.calendars, new Date(Date.now() + 864e5))).length, 8);
   broken = ["calendar.neu"]; await assert.rejects(load_week(h, [{ entity: "calendar.neu", icon: "calendar" }]));
+});
+test("Phase: eigenes Wort, sonst das von Home Assistant, leer blendet aus", () => {
+  const g = make_hass() as any, put = (id: string, state: string) => { g.states[id] = { entity_id: id, state, attributes: {} }; }, one = { entity: "binary_sensor.a", name: "A", icon: "a", phase: "sensor.a", labels: { Dry: "Trocknen", idle: "" }, open: "room/bath" }, two = { ...one, entity: "binary_sensor.b", name: "B", phase: "sensor.b" };
+  g.formatEntityState = (s: { state: string }) => "HA " + s.state; put("binary_sensor.a", "on"); put("binary_sensor.b", "on"); put("sensor.a", "idle"); put("sensor.b", "Dry");
+  assert.equal(phase_text(g, one), ""); assert.equal(phase_text(g, two), "Trocknen"); assert.equal(phase_in(g, [one, two], "bath")?.name, "B", "wer nichts sagt, wird übersprungen"); assert.equal(phase_in(g, [one, two], "office"), undefined);
+  put("sensor.a", "Rinse"); assert.equal(phase_text(g, one), "HA Rinse"); assert.equal(phase_in(g, [one, two], "bath")?.name, "A"); put("binary_sensor.a", "off"); assert.equal(phase_in(g, [one, two], "bath")?.name, "B"); put("sensor.b", "unknown"); assert.equal(phase_in(g, [one, two], "bath"), undefined);
 });
