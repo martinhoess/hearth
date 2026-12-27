@@ -177,7 +177,7 @@ The desktop picks four events a day the same way and shows them by time. A numbe
 | `open` | what a tap opens: `room/<area>`, `device/<entity>` or `page/<name>` |
 | `url` | a tap opens this address instead, for example another app |
 | `press` | a tap presses this button instead. A link to `…#press/button.speaker_stop` does the same, for example from a notification |
-| `cancel` | the second tap cancels the next timer of this `timer_list` |
+| `cancel` | the second tap cancels the next timer of this `timer_list`. With several lists, `[timer_list.a, timer_list.b]`, it takes the next one of all, and one that is offline does not matter |
 | `color` | as above, or any `#rrggbb` to match other displays. `warn` also moves the entry to the front |
 | `alarm` | hides everything else while it is on |
 

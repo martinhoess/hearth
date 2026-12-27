@@ -37,7 +37,7 @@ const fits = (want: string, state: string) => (want.length > 2 && want.startsWit
 const runs = (h: Hass, r: Running) => !(r.by_hand && h.states[r.entity]?.context?.parent_id) && (r.states ? r.states.some((x) => fits(x, h.states[r.entity]?.state ?? "")) : is_on(h.states[r.entity]));
 /** Was gerade läuft, Dringendes zuerst, bei Gleichstand wie eingestellt. Eine Meldung verdrängt alles andere, mehr als drei passen nicht. */
 export function running_now(h: Hass, list: Running[], now = Date.now()): Running[] {
-  const on = list.filter((r) => (!r.cancel || +(h.states[r.cancel]?.state ?? 0) > 0) && runs(h, r)), alarm = on.filter((r) => r.alarm);
+  const on = list.filter((r) => (!r.cancel || [r.cancel].flat().some((id) => +(h.states[id]?.state ?? 0) > 0)) && runs(h, r)), alarm = on.filter((r) => r.alarm);
   return (alarm.length ? alarm : on).map((r) => ({ r, at: urgency(h.states, r, now) })).sort((a, b) => a.at - b.at).slice(0, 3).map((x) => x.r);
 }
 

@@ -11,7 +11,7 @@ export class HearthStrip extends HearthElement {
   static override properties = { config: { attribute: false }, column: { type: Boolean } };
   declare config: Config; /** Desktop: untereinander, der Platz für drei bleibt frei */ declare column: boolean; private counting = false; private arm = new Arm(this);
   constructor() { super(); new Every(this, 60e3, () => this.requestUpdate(), () => !this.counting); }
-  protected override watched() { return this.config.running.flatMap((r) => [r.entity, r.left, r.until, r.progress, r.cancel, r.phase]).filter((x): x is string => !!x); }
+  protected override watched() { return this.config.running.flatMap((r) => [r.entity, r.left, r.until, r.progress, r.phase].concat(r.cancel)).filter((x): x is string => !!x); }
   static override styles = [shared, css`
     :host { block-size: var(--h-row); flex: none; }
     div { display: flex; gap: 8px; }
