@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { config, make_hass } from "./fixture.ts";
-import { phase_in, phase_text, in_season, done_percent, flow_of, is_workday, key_shown, left_text, running_now, until_text } from "../src/base/home.ts";
+import { phase_in, phase_text, in_season, done_percent, flow_of, is_workday, key_shown, left_text, rest_text, running_now } from "../src/base/home.ts";
 import { by_day, day_name, load_week, on_day, ranked_day, relevant, to_entry } from "../src/base/calendar.ts";
 import { ticks } from "../src/base/chart.ts";
 
@@ -9,7 +9,7 @@ const s = (state: string, unit?: string) => ({ entity_id: "x", state, attributes
 test("Restzeit aus jeder Einheit, sonst leer", () => {
   assert.equal(left_text(s("42", "min")), "0:42"); assert.equal(left_text(s("0.7", "h")), "0:42"); assert.equal(left_text(s("1.43", "h")), "1:26"); assert.equal(left_text(s("90", "minutes")), "1:30"); assert.equal(left_text(s("61", "s")), "0:02");
   for (const x of [s("0", "min"), s("unknown", "min"), s("5"), s("abc", "min"), undefined]) assert.equal(left_text(x), "");
-  const now = Date.parse("2026-01-01T10:00:00Z"); assert.equal(until_text(s("2026-01-01T10:14:00+00:00"), now), "0:14"); assert.equal(until_text(s("2026-01-01T09:00:00+00:00"), now), ""); assert.equal(until_text(s("unknown"), now), "");
+  const now = Date.parse("2026-01-01T10:00:00Z"); const until = (state: string) => rest_text({ b: s(state) }, { entity: "a", name: "", icon: "", until: "b" }, now); assert.equal(until("2026-01-01T10:14:00+00:00"), "0:14"); assert.equal(until("2026-01-01T09:00:00+00:00"), ""); assert.equal(until("unknown"), "");
 });
 test("Laufbalken füllt sich: eigener Fortschritt, Timer, Restzeit", () => {
   const now = Date.parse("2026-01-01T10:15:00Z"), r = { entity: "a", name: "", icon: "" }, from = "2026-01-01T10:00:00+00:00";
@@ -104,4 +104,21 @@ test("Laufbalken: Platzhalter im Zustand", () => {
   const g = make_hass() as any, ups = { entity: "sensor.ups_state", name: "USV", icon: "a", states: ["*On Battery*"], color: "warn" as const }, runs = (state: string, r = ups) => { g.states["sensor.ups_state"] = { entity_id: "sensor.ups_state", state, attributes: {} }; return running_now(g, [r]).length === 1; };
   assert.deepEqual(["On Battery", "On Battery, Battery Discharging", "Alarm, On Battery, Low Battery", "Online, Battery Charging", "Online", "unavailable"].map((x) => runs(x)), [true, true, true, false, false, false]);
   assert.equal(runs("running late", { ...ups, states: ["running"] }), false, "ohne Sterne weiter genau"); delete g.states["sensor.ups_state"]; assert.equal(running_now(g, [ups]).length, 0);
+});
+
+test("Laufbalken: by_hand zeigt nur, was keine Automation eingeschaltet hat", () => {
+  const g = make_hass(), heater = { entity: "switch.frost", name: "Heizung", icon: "a", by_hand: true }, runs = (state: string, context?: { parent_id?: string | null }, r = heater) => {
+    g.states["switch.frost"] = { entity_id: "switch.frost", state, attributes: {}, context }; return running_now(g, [r]).length === 1; };
+  assert.equal(runs("on", { parent_id: null }), true, "Tipp in HA oder Taste am Gerät"); assert.equal(runs("on"), true); assert.equal(runs("on", { parent_id: "01A" }), false, "Automation");
+  assert.equal(runs("off", { parent_id: null }), false); assert.equal(runs("on", { parent_id: "01A" }, { ...heater, by_hand: false }), true, "ohne den Schalter zählt alles");
+});
+
+test("Laufbalken: eigenes Ende der Entität, wenn until nichts nennt", () => {
+  const g = make_hass() as any, now = Date.parse("2026-01-01T10:00:00Z"), car = { entity: "switch.car", name: "Auto", icon: "a", until: "sensor.car_stop" }, long = { entity: "switch.long", name: "Lang", icon: "a", until: "sensor.long_stop" };
+  const put = (id: string, state: string, attributes: object = {}) => { g.states[id] = { entity_id: id, state, attributes, last_changed: "2026-01-01T09:55:00Z" }; }, both = () => running_now(g, [long, car], now).map((r) => r.name);
+  put("switch.long", "on"); put("sensor.long_stop", "2026-01-01T10:40:00Z", { started_at: "2026-01-01T09:20:00Z" }); put("sensor.car_stop", "unknown", { started_at: null }); put("switch.car", "on", { ends_at: "2026-01-01T10:15:00Z" });
+  assert.equal(rest_text(g.states, car, now), "0:15"); assert.equal(done_percent(g.states, car, now), 25); assert.deepEqual(both(), ["Auto", "Lang"], "die kürzere Restzeit zuerst");
+  assert.equal(rest_text(g.states, { ...car, until: undefined }, now), "0:15"); assert.equal(rest_text(g.states, long, now), "0:40"); assert.equal(done_percent(g.states, long, now), (40 / 80) * 100);
+  put("switch.car", "on", { ends_at: null }); assert.equal(rest_text(g.states, car, now), ""); assert.equal(done_percent(g.states, car, now), 0); assert.deepEqual(both(), ["Lang", "Auto"]);
+  put("switch.car", "on", { ends_at: "2026-01-01T10:15:00Z" }); put("sensor.car_stop", "2026-01-01T10:05:00Z", { started_at: "2026-01-01T09:55:00Z" }); assert.equal(rest_text(g.states, car, now), "0:05", "until geht vor"); assert.equal(done_percent(g.states, car, now), 50);
 });

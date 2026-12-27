@@ -169,7 +169,8 @@ The desktop picks four events a day the same way and shows them by time. A numbe
 | Key of `running` | Meaning |
 |---|---|
 | `states` | states that count as running, `"*On Battery*"` matches every state that contains it. Without it, everything except `off`, `unknown` and `unavailable` does |
-| `left`, `until` | time left, or the moment it ends |
+| `by_hand` | leaves the entry out when an automation that reacts to a state or an event turned the device on, for example a heater that also runs as frost protection. Home Assistant does not mark time and start triggers, and it forgets the origin on restart |
+| `left`, `until` | time left, or the moment it ends. Without a value the entity's own `ends_at` counts |
 | `progress` | percent. Without it the bar fills from start to end |
 | `phase` | sensor that says what the device is doing, such as rinsing. It shows in the bar, on the tile of the room the entry opens, and in the row of the device whose `active` is the same entity |
 | `labels` | your words for the phases, `{ Dry: Drying }`. An empty one hides the phase |

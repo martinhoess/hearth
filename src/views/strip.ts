@@ -4,7 +4,7 @@ import { shared } from "../base/style.ts";
 import { t } from "../base/text.ts";
 import { icon } from "../base/icon.ts";
 import { type Config, type Running, cancel_next } from "../base/ha.ts";
-import { done_percent, left_text, phase_text, run_color, running_now, until_text } from "../base/home.ts";
+import { done_percent, phase_text, rest_text, run_color, running_now } from "../base/home.ts";
 
 /** Was gerade läuft. Steht fest über der Leiste. Der Platz bleibt auch leer stehen, damit darüber nichts springt. */
 export class HearthStrip extends HearthElement {
@@ -37,9 +37,9 @@ export class HearthStrip extends HearthElement {
     else this.open(r.open!);
   }
   protected override render() {
-    const s = this.hass.states, list = running_now(this.hass, this.config.running); this.counting = list.some((r) => r.until);
+    const s = this.hass.states, list = running_now(this.hass, this.config.running); this.counting = list.some((r) => r.until || s[r.entity]?.attributes.ends_at);
     return html`<div class=${list.length > 2 ? "tight" : ""}>${list.map((r) => {
-      const left = left_text(s[r.left ?? ""]) || until_text(s[r.until ?? ""]) || (r.press ? t("Stopp") : ""), armed = this.arm.is(this.key(r)), what = r.press || r.cancel ? t(", beenden") : "", done = done_percent(s, r), phase = phase_text(this.hass, r);
+      const left = rest_text(s, r) || (r.press ? t("Stopp") : ""), armed = this.arm.is(this.key(r)), what = r.press || r.cancel ? t(", beenden") : "", done = done_percent(s, r), phase = phase_text(this.hass, r);
       const look = `run ${r.alarm ? "alarm" : armed ? "armed" : ""}`, color = `--c:${run_color(r)}`, title = r.name + (phase ? ", " + phase : ""), say = (left && !r.press ? t("{}, noch {}", title, left) : title) + what;
       const inside = html`<i style="inline-size:${done}%"></i>${icon(armed ? "lock-open-variant" : r.icon)}<span>${r.name}${phase ? html`<small>${phase}</small>` : nothing}</span>${left ? html`<b>${left}</b>` : nothing}`;
       return r.url && !r.press && !r.cancel ? html`<a class=${look} style=${color} aria-label=${say} href=${r.url} target="_blank" rel="noopener">${inside}</a>`  // ein echter Link: nur den reicht die App an andere Apps weiter

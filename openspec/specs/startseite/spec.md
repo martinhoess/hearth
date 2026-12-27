@@ -30,9 +30,17 @@ Die Startseite SHALL fest über der Leiste zeigen, was gerade läuft, auch beim 
 - **WHEN** `states` den Eintrag `*On Battery*` hat und die USV „On Battery, Battery Discharging“ meldet
 - **THEN** steht sie im Laufbalken, bei „Online, Battery Charging“ nicht (Beleg: `test/home.test.ts`, „Platzhalter im Zustand“)
 
+#### Scenario: Nur von Hand Eingeschaltetes
+- **WHEN** ein Eintrag `by_hand` hat und eine Automation das Gerät wegen eines Zustands oder Ereignisses einschaltet, etwa ein Frostschutz
+- **THEN** steht es nicht im Laufbalken, nach einem Tipp in Home Assistant oder der Taste am Gerät schon; Auslöser nach Uhrzeit oder beim Start vermerkt Home Assistant nicht, dann erscheint es ebenfalls (Beleg: `test/home.test.ts`, „by_hand“)
+
 #### Scenario: Restzeit
 - **WHEN** ein Gerät mit 42 Minuten Rest läuft
 - **THEN** steht dort „0:42“, gleich ob die Einheit Minuten oder Stunden ist (Beleg: `test/home.test.ts`, „Restzeit“)
+
+#### Scenario: Ende am Gerät selbst
+- **WHEN** `until` nichts nennt, das Gerät aber ein eigenes Ende in `ends_at` hat
+- **THEN** kommen Restzeit, Füllung und Reihenfolge von dort (Beleg: `test/home.test.ts`, „eigenes Ende“)
 
 #### Scenario: Fortschritt ohne eigene Prozentangabe
 - **WHEN** ein Timer von 20 Minuten seit 15 Minuten läuft
