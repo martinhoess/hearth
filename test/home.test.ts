@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { config, make_hass } from "./fixture.ts";
 import { in_season, done_percent, flow_of, is_workday, key_shown, left_text, running_now, until_text } from "../src/base/home.ts";
-import { by_day, day_name, load_week, on_day, to_entry } from "../src/base/calendar.ts";
+import { by_day, day_name, load_week, on_day, ranked_day, relevant, to_entry } from "../src/base/calendar.ts";
 import { ticks } from "../src/base/chart.ts";
 
 const s = (state: string, unit?: string) => ({ entity_id: "x", state, attributes: { unit_of_measurement: unit } });
@@ -51,6 +51,25 @@ test("Termine je Tag: Ende gehört nicht dazu, Mehrtägiges steht an jedem Tag",
   const names = (d: Date, now: Date) => on_day(list, d, now).map((e) => e.title);
   assert.deepEqual(names(day, new Date(2026, 0, 12, 7)), ["lang", "heute", "früh"]); assert.deepEqual(names(day, new Date(2026, 0, 12, 10)), ["lang", "heute"]); assert.deepEqual(names(new Date(2026, 0, 13), new Date(2026, 0, 12, 7)), ["lang"]);
   assert.equal(list[2].start.getHours(), 0); assert.equal(list[3].all_day, false);
+});
+test("Termine am Telefon: Uhrzeit zuerst, Urlaub nicht heute, Arbeit nur an Arbeitstagen", () => {
+  const main = { entity: "main", icon: "a" }, office = { entity: "office", icon: "b", work: true }, job = { entity: "job", icon: "c", work: true, timed: true }, feast = { entity: "feast", icon: "d", off: true }, leave = { entity: "leave", icon: "e", off: true, today: false }, chores = { entity: "chores", icon: "f", home: false };
+  const d = (n: number) => `2026-12-${n}`, whole = (c: any, a: number, b: number, summary: string) => to_entry({ summary, start: { date: d(a) }, end: { date: d(b) } }, c), at = (c: any, n: number, from: string, to: string, summary: string) => to_entry({ summary, start: { dateTime: `${d(n)}T${from}:00` }, end: { dateTime: `${d(n)}T${to}:00` } }, c);
+  const raw = [whole(main, 14, 15, "Spritze"), at(main, 14, "18:00", "19:00", "Essen"), whole(office, 14, 15, "Ablage"), whole(office, 15, 16, "Frist"), whole(office, 15, 17, "Messe"), whole(leave, 15, 16, "Urlaub"), whole(feast, 16, 17, "Feiertag"), whole(chores, 14, 15, "Putzen"),
+    at(job, 14, "11:00", "12:00", "Planung"), at(job, 14, "08:45", "09:15", "Daily"), at(job, 15, "08:45", "09:15", "Daily"), at(job, 16, "08:45", "09:15", "Daily"), at(job, 17, "08:45", "09:15", "Daily"), whole(job, 14, 20, "Abwesend")];
+  const start = new Date(2026, 11, 14), list = relevant(raw, start, 7), names = (n: number, now = start) => ranked_day(list, new Date(2026, 11, n), now).map((e) => e.title);
+  assert.deepEqual(names(14), ["Daily", "Essen", "Spritze", "Ablage", "Planung"], "zweite Besprechung hinten, ohne Wiederkehrendes und Ganztägiges der Arbeit");
+  assert.deepEqual(names(14, new Date(2026, 11, 14, 10)), ["Planung", "Essen", "Spritze", "Ablage"], "die nächste rückt nach");
+  assert.deepEqual(names(15), ["Urlaub"], "morgen steht der Urlaub da, die Arbeit nicht"); assert.deepEqual(names(15, new Date(2026, 11, 15, 7)), [], "heute nicht");
+  assert.deepEqual(names(16, new Date(2026, 11, 16, 7)), ["Feiertag"], "auch am Feiertag keine Arbeit, er selbst bleibt"); assert.deepEqual(names(17), ["Daily"]);
+  const half = [at(leave, 14, "12:00", "17:00", "Halber Tag"), at(job, 14, "08:45", "09:15", "Daily")]; assert.equal(relevant(half, start, 7).length, 2, "nur Ganztägiges macht frei");
+  const over = [whole(office, 15, 18, "Messe"), whole(leave, 15, 16, "Urlaub")]; assert.equal(relevant(over, start, 7).length, 2, "teils frei: bleibt in der Woche"); assert.deepEqual([14, 15, 16].map((n) => ranked_day(over, new Date(2026, 11, n), start).map((e) => e.title)), [[], ["Urlaub"], ["Messe"]], "aber nicht am freien Tag"); assert.equal(relevant([whole(office, 13, 15, "x"), whole(leave, 14, 15, "y")], start, 7).length, 1, "zählt erst ab heute");
+});
+test("Laden: Arbeit an freien Tagen fehlt überall, geänderte Einstellung lädt neu", async () => {
+  const job = { entity: "calendar.t_job", icon: "a", work: true }, leave = { entity: "calendar.t_leave", icon: "b", off: true }, now = new Date(2026, 11, 14, 7);
+  const h = { callApi: async (_: string, path: string) => (path.includes("t_leave") ? [{ summary: "Frei", start: { date: "2026-12-15" }, end: { date: "2026-12-16" } }] : [14, 15].map((n) => ({ summary: "Daily " + n, start: { dateTime: `2026-12-${n}T08:45:00` }, end: { dateTime: `2026-12-${n}T09:15:00` } }))) } as never;
+  assert.deepEqual((await load_week(h, [job, leave], now)).map((e) => e.title), ["Daily 14", "Frei"]);
+  assert.deepEqual((await load_week(h, [{ ...job, work: false }, leave], now)).map((e) => e.title), ["Daily 14", "Daily 15", "Frei"]);
 });
 test("Tage mit Terminen: heute immer, leere Tage nie, Mehrtägiges einmal mit Ende", () => {
   const at = (h: number, d = 12) => new Date(2026, 0, d, h).toISOString(), list = [all("vorbei", "2026-01-11", "2026-01-12"), all("lang", "2026-01-10", "2026-01-14"), to_entry({ summary: "früh", start: { dateTime: at(8) }, end: { dateTime: at(9) } }, cal), all("Mittwoch", "2026-01-14", "2026-01-15"), all("spät", "2026-01-20", "2026-01-21")];

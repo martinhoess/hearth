@@ -5,7 +5,7 @@ import { short_day, t } from "../base/text.ts";
 import { icon } from "../base/icon.ts";
 import { line, line_css } from "../blocks/line.ts";
 import { type Config, clock } from "../base/ha.ts";
-import { type Entry, by_day, day_name, day_start, load_week, on_day } from "../base/calendar.ts";
+import { type Entry, by_day, day_name, day_start, load_week, ranked_day } from "../base/calendar.ts";
 
 const MOST = 2;
 /** Lädt die Termine und hält sie frisch. `null` heißt: kein Kalender antwortet. */
@@ -17,24 +17,24 @@ abstract class Dates extends HearthElement {
 /** Uhrzeit nur an dem Tag, an dem er beginnt. */
 const label = (e: Entry, day: Date) => html`${e.all_day || e.start < day ? nothing : html`<time>${clock(e.start)}</time> `}${e.title}`;
 
-/** Termine flach: links heute, rechts morgen, höchstens zwei je Tag. */
+/** Termine flach: eine Zeile für heute, eine für morgen, höchstens zwei je Tag. */
 export class HearthAgenda extends Dates {
   static override styles = [shared, css`
-    button { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; block-size: var(--h-row); inline-size: 100%; text-align: start; }
-    .day { display: flex; flex-direction: column; justify-content: center; gap: 1px; block-size: 100%; padding-inline: 11px; border-radius: var(--h-r-card); background: var(--h-card); }
-    small { font-size: var(--h-xs); line-height: 1.15; color: var(--h-soft); margin-block-end: 2px; }
-    small:has(+ span:last-child) { margin-block-end: 5px; }  /* nur ein Termin: da ist Platz für mehr Luft */
-    .day span { display: flex; align-items: center; gap: 6px; font-size: var(--h-s); line-height: 1.15; }
-    ha-icon { --mdc-icon-size: 16px; color: var(--c); }
-    b { font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .none { color: var(--h-soft); }
+    button { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-content: center; gap: 2px 12px; block-size: var(--h-row); inline-size: 100%; padding-inline: 14px; border-radius: var(--h-r-card); background: var(--h-card); text-align: start; }
+    .day { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; block-size: 24px; font-size: var(--h-s); } .day > span { display: flex; align-items: center; gap: 10px; }
+    .day > b { font-weight: 400; color: var(--h-soft); } .day:first-child > b { font-weight: 500; color: var(--h-light); }
+    .list { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); gap: 14px; }  /* wird es eng, kürzt das nur den längeren */
+    .list > span { display: flex; align-items: center; gap: 7px; }
+    ha-icon { --mdc-icon-size: 17px; color: var(--c); }
+    i { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    small { flex: none; font-size: var(--h-xs); } small, .none { color: var(--h-soft); }
   `];
   protected override render() {
-    const now = new Date(), column = (plus: number) => {
-      const day = day_start(now, plus), all = on_day((this.list ?? []).filter((e) => e.calendar.home !== false), day, now);
-      return html`<span class="day"><small>${plus ? t("Morgen") : t("Heute")}${all.length > MOST ? " +" + (all.length - MOST) : ""}</small>${this.list === undefined ? nothing : this.list === null ? html`<span class="none">${t("nicht erreichbar")}</span>`
-        : all.length ? all.slice(0, MOST).map((e) => html`<span style="--c:var(--h-${e.calendar.color ?? "plum"})">${icon(e.calendar.icon)}<b>${label(e, day)}</b></span>`) : html`<span class="none">${t("frei")}</span>`}</span>`; };
-    return html`<button type="button" aria-label=${t("Termine der Woche")} @click=${() => this.open("page/week")}>${column(0)}${column(1)}</button>`;
+    const now = new Date(), row = (plus: number) => {
+      const day = day_start(now, plus), all = ranked_day(this.list ?? [], day, now);
+      return html`<span class="day"><b>${plus ? t("Morgen") : t("Heute")}</b><span><span class="list">${this.list === undefined ? nothing : this.list === null ? html`<span class="none">${t("nicht erreichbar")}</span>`
+        : all.length ? all.slice(0, MOST).map((e) => html`<span style="--c:var(--h-${e.calendar.color ?? "plum"})">${icon(e.calendar.icon)}<i>${label(e, day)}</i></span>`) : html`<span class="none">${t("frei")}</span>`}</span>${all.length > MOST ? html`<small>+${all.length - MOST}</small>` : nothing}</span></span>`; };
+    return html`<button type="button" aria-label=${t("Termine der Woche")} @click=${() => this.open("page/week")}>${row(0)}${row(1)}</button>`;
   }
 }
 /** Eine Woche als Liste, auch Wiederkehrendes. */

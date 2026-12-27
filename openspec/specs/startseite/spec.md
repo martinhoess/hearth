@@ -43,7 +43,19 @@ Die Startseite SHALL fest über der Leiste zeigen, was gerade läuft, auch beim 
 - **THEN** steht nur die Meldung über die ganze Breite (Beleg: `test/home.test.ts`, „Meldung verdrängt“)
 
 ### Requirement: Termine
-Die Startseite SHALL Termine von heute und morgen zeigen, höchstens zwei je Tag, und beim Antippen eine Woche.
+Die Startseite SHALL Termine von heute und morgen in je einer Zeile zeigen, höchstens zwei je Tag, und beim Antippen eine Woche. Zuerst SHALL Termine mit Uhrzeit stehen, danach ganztägige in der Reihenfolge der Kalender. Von Kalendern mit `work` SHALL nur der nächste Termin vorn stehen, weitere hinter allem anderen.
+
+#### Scenario: Freier Tag
+- **WHEN** ein Kalender mit `off` einen ganztägigen Termin hat
+- **THEN** fehlen an diesem Tag die Termine der Kalender mit `work`. In der Woche fehlen sie auch, ein nur teils freier mehrtägiger bleibt dort stehen (Beleg: `test/home.test.ts`, „Termine am Telefon“ und „Laden“)
+
+#### Scenario: Urlaub
+- **WHEN** ein Kalender mit `today: false` heute und morgen einen Termin hat
+- **THEN** steht er nur bei morgen (Beleg: `test/home.test.ts`, „Termine am Telefon“)
+
+#### Scenario: Zu wenig Platz
+- **WHEN** ein langer und ein kurzer Titel in einer Zeile stehen
+- **THEN** wird nur der lange gekürzt (Beleg: `tools/browser.py`, „kurze Titel bleiben ganz“)
 
 #### Scenario: Ganztägig und mehrtägig
 - **WHEN** ein ganztägiger Termin gestern endete und ein mehrtägiger übermorgen endet

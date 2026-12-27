@@ -28,8 +28,8 @@ export type Color = "light" | "heat" | "cool" | "good" | "bad" | "warn" | "plum"
 export interface Room { area: string; icon?: string; light?: string | false; devices?: string[]; keys?: (string | null)[]; head?: string; /** draußen ist hohe Feuchte kein Warnzeichen */ outdoor?: boolean }
 /** Eintrag im Laufbalken. Läuft, wenn die Entität an ist oder in `states` steht. `left`: Restzeit, `until`: Zeitpunkt, `progress`: Prozent, `open`: Pop-up. `url`: öffnet stattdessen eine andere App oder Seite. Statt etwas zu öffnen, drückt ein Tipp mit `press` diese Taste, mit `cancel` bricht der zweite Tipp den nächsten Timer dieser timer_list ab; ist sie leer, läuft nichts. */
 export interface Running { entity: string; name: string; icon: string; color?: Color; states?: string[]; left?: string; until?: string; progress?: string; open?: string; url?: string; press?: string; cancel?: string; alarm?: boolean }
-/** Kalender, der wichtigste zuerst. `home: false` steht nur in der Woche, `trim` fällt am Ende des Titels weg. */
-export interface Calendar { entity: string; icon: string; color?: Color | "soft"; home?: boolean; trim?: string }
+/** Kalender, der wichtigste zuerst. `home: false` steht nur in der Woche, `trim` fällt am Ende des Titels weg. `off`: Ganztägiges darin macht den Tag frei. `work`: Arbeit, fällt an freien Tagen überall weg. `today: false`: am Telefon nicht bei heute. `timed`: nur Termine mit Uhrzeit. */
+export interface Calendar { entity: string; icon: string; color?: Color | "soft"; home?: boolean; trim?: string; off?: boolean; work?: boolean; today?: boolean; timed?: boolean }
 /** Der Raum, in dem man ist. `keys`: feste Plätze je Zustand des Sensors, `null` lässt einen frei; ohne sie stehen die ersten vier Geräte da. `away`: Zustand für unterwegs. */
 export interface Here { sensor: string; away: string; keys?: Record<string, (string | null)[]> }
 /** Gerät auf der Karte. `off`: anfangs ausgeblendet. */

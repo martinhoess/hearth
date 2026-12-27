@@ -152,6 +152,8 @@ running:                      # at most three, shortest time left first
 calendars:                    # most important first
   - { entity: calendar.family, icon: calendar, color: plum }
   - { entity: calendar.chores, icon: calendar-refresh, home: false }     # only in the week view
+  - { entity: calendar.vacation, icon: beach, off: true, today: false }     # all-day events make the day a day off
+  - { entity: calendar.job, icon: briefcase-outline, work: true, timed: true }     # hidden on days off
 here:                         # the room you are in
   sensor: sensor.my_room      # its state is the ID of an area
   away: not_home
@@ -159,6 +161,9 @@ here:                         # the room you are in
 cameras: [camera.door, camera.yard]
 grid: sensor.grid_power       # positive: using grid power, negative: feeding in
 ```
+
+The phone shows two events a day: first those with a time, then all-day events in the order of the calendars. Of the `work` calendars only the next event
+comes first, further meetings follow after everything else. `today: false` keeps a calendar out of today's row on the phone, `timed: true` ignores its all-day events.
 
 | Key of `running` | Meaning |
 |---|---|

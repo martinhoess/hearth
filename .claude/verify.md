@@ -34,6 +34,7 @@ Die Einstellungen eines Hauses stehen in dessen Repo.
 ## Release
 
 Version in `package.json`, Tag `v<Version>` auf GitHub, angehängt alle Dateien aus `dist/` (`hearth.js`, `rubik.woff2`, `rubik-license.txt`). HACS lädt genau diese Anhänge.
+Den Tag nicht vorher pushen, sondern von `gh release create v<Version> --target main <Dateien>` anlegen lassen. Sonst läuft „Validate“ los, bevor die Anhänge da sind, und wird rot.
 Beleg: Die SHA-256 der Anhänge ist gleich der von `dist/`, der Workflow „Validate“ ist grün.
 
 ## Nicht abgedeckt

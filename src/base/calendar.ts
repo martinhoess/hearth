@@ -18,6 +18,19 @@ export function on_day(list: Entry[], day: Date, now = new Date()): Entry[] {
   const from = Math.max(+day_start(day), +now), to = +day_start(day, 1);
   return list.filter((e) => +e.end > from && +e.start < to);
 }
+/** Macht ein ganztägiger Termin den Tag frei? */
+const is_off = (list: Entry[], day: Date) => on_day(list, day, day).some((e) => e.calendar.off && e.all_day);
+/** Ohne Ganztägiges aus Kalendern mit `timed` und ohne Arbeit, die ganz auf freie Tage fällt. Geprüft werden nur die geladenen Tage. */
+export function relevant(list: Entry[], start: Date, days: number): Entry[] {
+  const free = Array.from({ length: days }, (_, i) => day_start(start, i)).map((d) => ({ d, off: is_off(list, d) }));
+  return list.filter((e) => !(e.calendar.timed && e.all_day) && !(e.calendar.work && free.filter(({ d }) => on_day([e], d, d).length).every((x) => x.off)));
+}
+/** Ein Tag am Telefon, wo nur zwei Termine Platz haben: erst Termine mit Uhrzeit, dann Ganztägiges in der Reihenfolge der Kalender. Von der Arbeit steht nur der nächste vorn, sonst verdrängten zwei Besprechungen alles Private. */
+export function ranked_day(list: Entry[], day: Date, now = new Date()): Entry[] {
+  const today = +day_start(day) === +day_start(now), off = is_off(list, day), all = on_day(list, day, now).filter((e) => e.calendar.home !== false && !(today && e.calendar.today === false) && !(off && e.calendar.work));
+  const timed = all.filter((e) => !e.all_day && e.start >= day).sort((a, b) => +a.start - +b.start), next = timed.find((e) => e.calendar.work), later = timed.filter((e) => e.calendar.work && e !== next);
+  return [...timed.filter((e) => !later.includes(e)), ...all.filter((e) => !timed.includes(e)), ...later];
+}
 /** Tage mit Terminen, heute immer. Jeder Termin steht einmal, an seinem ersten Tag ab heute; dauert er länger, nennt `until` den letzten. */
 export function by_day(list: Entry[], most: number, now = new Date()): { day: Date; entries: { entry: Entry; until?: Date }[] }[] {
   const today = day_start(now), days = new Map<number, { entry: Entry; until?: Date }[]>([[+today, []]]);
@@ -38,7 +51,7 @@ const KEEP = 14 * 60e3, known = new Map<string, Entry[]>();
 const caches = new Map<number, { key: string; at: number; data: Promise<{ all: Entry[]; failed: number }> }>();
 /** Eine Woche ab heute oder mehr, eine Viertelstunde gemerkt, damit Startseite und Woche denselben Stand zeigen. */
 export function load_week(h: Hass, calendars: Calendar[], now = new Date(), days = 7): Promise<Entry[]> {
-  const start = day_start(now), key = +start + calendars.map((c) => c.entity).join();
+  const start = day_start(now), key = +start + JSON.stringify(calendars);
   const hit = caches.get(days); if (hit?.key === key && +now - hit.at < KEEP) return hit.data.then((l) => l.all);
   const data = fetch_week(h, calendars, start, days), mine = { key, at: +now, data }; caches.set(days, mine);
   const forget = () => { if (caches.get(days) === mine) caches.delete(days); };
@@ -50,5 +63,5 @@ async function fetch_week(h: Hass, calendars: Calendar[], start: Date, days: num
   const span = `start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(day_start(start, days).toISOString())}`, all: Entry[] = []; let failed = 0;
   for (const c of calendars) await h.callApi<Raw[]>("GET", `calendars/${c.entity}?${span}`).then((l) => { known.set(c.entity + days, l.map((e) => to_entry(e, c)).sort((a, b) => +a.start - +b.start)); }, () => { failed++; }).then(() => all.push(...(known.get(c.entity + days) ?? [])));
   if (failed === calendars.length && !calendars.some((c) => known.has(c.entity + days))) throw new Error("Kein Kalender antwortet");
-  return { all, failed };
+  return { all: relevant(all, start, days), failed };
 }

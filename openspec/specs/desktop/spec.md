@@ -101,7 +101,7 @@ Die Leiste SHALL bei offenem Pop-up bedienbar bleiben. Ein anderer Eintrag SHALL
 - **THEN** schließt es (Beleg: `tools/browser.py`, „Leiste schließt“)
 
 ### Requirement: Termine in der Spalte
-Die Spalte SHALL heute und die nächsten Tage mit Terminen zeigen, höchstens vier Tage. Ein mehrtägiger Termin SHALL einmal mit seinem letzten Tag dastehen. Ein Klick SHALL sechs Wochen öffnen.
+Die Spalte SHALL heute und die nächsten Tage mit Terminen zeigen, höchstens vier Tage. Ein mehrtägiger Termin SHALL einmal mit seinem letzten Tag dastehen. Ein Klick SHALL sechs Wochen öffnen. Termine der Kalender mit `work` SHALL an freien Tagen fehlen, wie am Telefon.
 
 #### Scenario: Mehrtägig
 - **WHEN** ein Termin von Montag bis Donnerstag dauert
