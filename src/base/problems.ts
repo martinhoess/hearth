@@ -1,18 +1,19 @@
-/** Batterien und Erreichbarkeit. Rein und ohne DOM. Welche Entitäten zählen, wird je Stand der Registry nur einmal gesucht, denn die Leiste fragt bei jeder Änderung. */
+/** Batterien, Erreichbarkeit und Updates. Rein und ohne DOM. Welche Entitäten zählen, wird je Stand der Registry nur einmal gesucht, denn die Leiste fragt bei jeder Änderung. */
 import { locale } from "./text.ts";
 import { type Config, type Hass, type State, sibling, value_of } from "./ha.ts";
 
-interface Index { batteries: string[]; important: Map<string, string[]> }
+interface Index { batteries: string[]; updates: string[]; important: Map<string, string[]> }
 let memo: { entities: unknown; devices: unknown; labels: string; index: Index } | undefined;
 function index_of(h: Hass, c: Config): Index {
   const labels = c.battery_label + "|" + c.important_label;
   if (memo?.entities === h.entities && memo.devices === h.devices && memo.labels === labels) return memo.index;
-  const batteries: string[] = [], important = new Map<string, string[]>();
+  const batteries: string[] = [], updates: string[] = [], important = new Map<string, string[]>();
   for (const e of Object.values(h.entities)) {
     if (e.labels?.includes(c.battery_label)) batteries.push(e.entity_id);
+    if (e.entity_id.startsWith("update.") && !e.hidden) updates.push(e.entity_id);
     if (e.platform !== "run_timer" && e.device_id && h.devices[e.device_id]?.labels?.includes(c.important_label)) important.set(e.device_id, [...(important.get(e.device_id) ?? []), e.entity_id]);
   }
-  memo = { entities: h.entities, devices: h.devices, labels, index: { batteries, important } }; return memo.index;
+  memo = { entities: h.entities, devices: h.devices, labels, index: { batteries, updates, important } }; return memo.index;
 }
 
 export interface Battery { id: string; name: string; level: number }
@@ -41,6 +42,8 @@ export function offline_devices(h: Hass, c: Config): string[] {
   }
   return out.sort((a, b) => a.localeCompare(b, locale()));
 }
+/** Updates, die HA selbst einspielen kann (Bit 1). Dieselbe Regel wie in seiner Seitenleiste, Übersprungenes ist dort „off“. shortcut: Ohne Eintrag in der Registry (Template oder MQTT ohne `unique_id`) fehlt eines hier, dafür läuft nicht jede Meldung über alle Zustände. */
+export const pending_updates = (h: Hass, c: Config) => index_of(h, c).updates.filter((id) => h.states[id]?.state === "on" && h.states[id].attributes.supported_features & 1);
 /** Darunter rot (leer) bzw. gelb (schwach). */
 export const LOW = 20, WEAK = 40;
 /** Darunter steht eine Batterie gleich in der Liste, der Rest hinter einem Knopf. */

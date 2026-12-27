@@ -29,7 +29,19 @@ Die Teile der Seite SHALL in jeder Fensterbreite ab 1100 Pixel in derselben Reih
 - **THEN** wächst die Seite höchstens auf das 1,25-Fache, die Leiste bleibt am linken Rand und der Inhalt steht mittig im Platz daneben (Beleg: `tools/browser.py`, „Leiste am linken Rand, Inhalt mittig daneben“)
 
 ### Requirement: Seitenleiste von Home Assistant
-Die Seite am Desktop SHALL die Seitenleiste von Home Assistant ausblenden, solange sie gezeigt wird, und oben in der eigenen Leiste einen Knopf haben, der sie öffnet. Auf jeder anderen Seite und im Editor SHALL sie stehen wie vorher.
+Die Seite am Desktop SHALL die Seitenleiste von Home Assistant ausblenden, solange sie gezeigt wird, und oben in der eigenen Leiste einen Knopf haben, der sie öffnet. Auf jeder anderen Seite und im Editor SHALL sie stehen wie vorher. Der Knopf SHALL Admins dieselbe Zahl zeigen wie „Einstellungen“ in der Seitenleiste: offene Reparaturen ohne ignorierte und Updates, die Home Assistant einspielen kann. Updates ohne Eintrag in der Registry zählen nicht mit.
+
+#### Scenario: Home Assistant will etwas
+- **WHEN** eine Reparatur dazukommt, etwa ein nötiger Neustart, oder ein Update bereitsteht
+- **THEN** steigt die Zahl am Menüknopf ohne Neuladen (Beleg: `tools/browser.py`, „neue Reparatur kommt an“ und „Menüknopf zählt Updates“)
+
+#### Scenario: Ohne Adminrechte
+- **WHEN** jemand ohne Adminrechte die Seite öffnet und ein Update bereitsteht
+- **THEN** steht keine Zahl am Knopf (Beleg: `tools/browser.py`, „ohne Adminrechte auch keine Updates“)
+
+#### Scenario: Nichts offen
+- **WHEN** alles erledigt, ignoriert oder übersprungen ist, auch nach einem Neustart von Home Assistant
+- **THEN** steht keine Zahl am Knopf (Beleg: `tools/browser.py`, „nach einem Neustart neu gezählt“ und „nichts offen: keine Zahl“)
 
 #### Scenario: Andere Seite
 - **WHEN** jemand von „Desktop“ aus eine andere Seite von Home Assistant öffnet

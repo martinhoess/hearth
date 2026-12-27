@@ -12,7 +12,7 @@ export interface Hass {
   states: Record<string, State>; entities: Record<string, Entity>; devices: Record<string, { area_id?: string | null; labels?: string[]; name?: string | null; name_by_user?: string | null; via_device_id?: string | null }>; areas: Record<string, Area>;
   callService(domain: string, service: string, data?: object, target?: object): Promise<unknown>;
   callWS<T>(message: object): Promise<T>;
-  connection: { subscribeMessage<T>(callback: (message: T) => void, message: object): Promise<() => void>; addEventListener?(type: "ready", run: () => void): void };
+  connection: { subscribeMessage<T>(callback: (message: T) => void, message: object): Promise<() => void>; addEventListener?(type: "ready", run: () => void): void; removeEventListener?(type: "ready", run: () => void): void };
   callApi<T>(method: "GET", path: string): Promise<T>;
   formatEntityAttributeValue?(state: State, attribute: string, value?: unknown): string;
 }

@@ -7,7 +7,7 @@ import { layer, make_zip, wall } from "./zip.ts";
 const tower = () => Array.from({ length: 60 }, (_, i) => layer((i + 1) * 0.6, wall(Array.from({ length: 7 }, (_, k) => { const a = (k * Math.PI) / 3 + i / 40, r = 18 - i / 8; return [+(100 + r * Math.cos(a)).toFixed(3), +(100 + r * Math.sin(a)).toFixed(3)]; })))).join("");
 
 const HOUR = 3600e3;
-type Desk = ReturnType<typeof make_hass> & { subs: { type: string; stop: boolean }[]; files: { filename: string }[] };
+type Desk = ReturnType<typeof make_hass> & { subs: { type: string; stop: boolean }[]; files: { filename: string }[]; /** Reparaturen: was ansteht, wer zuhört */ issues: { ignored: boolean }[]; heard: Set<() => void>; ready: Set<() => void> };
 const adder = (h: any) => (id: string, device_id: string, state: string, attributes: object = {}, e: object = {}) => { h.states[id] = { entity_id: id, state, attributes }; h.entities[id] = { entity_id: id, labels: [], device_id, ...e }; };
 export function make_desk_hass(log: unknown[] = []): Desk {
   const h: any = make_hass(log), add = adder(h);
@@ -26,13 +26,16 @@ export function equip(h: any, log: unknown[] = [], warm = 0): Desk {
   add("camera.printer", "", "idle", { friendly_name: "Kamera Drucker", entity_picture: "cam.svg?token=p" }); add("sensor.printer_w", "", "112", { unit_of_measurement: "W" });
   const api = h.callApi.bind(h); h.files = [{ filename: "99-vase.gcode.3mf", path: "abc/prints/99-vase.gcode.3mf", size: 99, modified: "2026-06-18T11:00:00", printer_device_id: "dev_printer" }];
   h.callApi = async (method: string, path: string) => { if (path !== "bambu_lab/print_history") return api(method, path); log.push(path); return { files: h.files }; };
+  h.issues = []; h.heard = new Set(); h.ready = new Set();
   h.callWS = async (m: any) => {
+    if (m.type === "repairs/list_issues") { log.push(m.type); return { issues: h.issues.map((i: object) => ({ ...i })) }; }
     if (m.type === "auth/sign_path" && m.path.includes("/file_cache/")) { log.push(m.path); return { path: URL.createObjectURL(new Blob([make_zip([["Metadata/plate_1.gcode", tower()]])])) }; }
     if (m.type === "frigate/recordings/get") { log.push(m.type); return JSON.stringify([[0, 600], [608, 900], [7200, 7260]].map(([a, b]) => ({ start_time: m.after + a, end_time: m.after + b }))); }
     if (m.type === "frigate/reviews/get") { const got = await ws(m), list = typeof got === "string" ? JSON.parse(got) : got; return list.map((r: any) => (r.id === "r3" ? { ...r, data: { ...r.data, metadata: { title: "Paket wird abgegeben", scene: "Ein Bote kommt von links, stellt ein Paket vor die Haustür und klingelt. Danach geht er zurück zu seinem Lieferwagen. Die Tür bleibt geschlossen, das Paket steht am Ende neben der Matte.", potential_threat_level: 0, other_concerns: null } } } : r)); }
     return ws(m);
   };
-  h.connection = { async subscribeMessage(f: (m: unknown) => void, m: any) {
+  h.connection = { addEventListener: (_: string, f: () => void) => h.ready.add(f), removeEventListener: (_: string, f: () => void) => h.ready.delete(f), async subscribeMessage(f: (m: unknown) => void, m: any) {
+    if (m.event_type === "repairs_issue_registry_updated") { const tell = () => f({}); h.heard.add(tell); return () => h.heard.delete(tell); }
     if (m.type !== "weather/subscribe_forecast") return sub(f, m);
     log.push(m.type); const me = { type: m.forecast_type as string, stop: false }; subs.push(me); const start = new Date(); start.setMinutes(0, 0, 0); const today = new Date(); today.setHours(1, 0, 0, 0);
     setTimeout(() => f({ type: m.forecast_type, forecast: m.forecast_type === "hourly" ? Array.from({ length: 30 }, (_, i) => ({ datetime: new Date(+start + i * HOUR).toISOString(), condition: ["fog", "cloudy", "rainy"][i % 3], temperature: warm + 5 + (i % 4) })) : Array.from({ length: 9 }, (_, i) => ({ datetime: new Date(today.getFullYear(), today.getMonth(), today.getDate() + i, 1).toISOString(), condition: i % 2 ? "rainy" : "sunny", temperature: warm + 7 + i, templow: warm + i, precipitation: i % 2 ? 1.5 : 0 })) }), 5);
