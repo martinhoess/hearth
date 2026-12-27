@@ -21,7 +21,7 @@ export class HearthPage extends HearthElement {
   constructor() { super(); this.stack = []; this.shut = true; }
   setConfig(c: Partial<Config>) {
     if (!Array.isArray(c.rooms) || !c.rooms.length) throw new Error("hearth: “rooms” is missing");
-    this.config = { ...DEFAULTS, ...c, ...(c.energy ? { energy: { ...{ now: [], chart: [], sums: [] }, ...c.energy } } : {}), rooms: c.rooms.map((r: Room | string) => (typeof r === "string" ? { area: r } : r)) };
+    this.config = { ...DEFAULTS, ...c, timers: [c.timers ?? []].flat(), ...(c.energy ? { energy: { ...{ now: [], chart: [], sums: [] }, ...c.energy } } : {}), rooms: c.rooms.map((r: Room | string) => (typeof r === "string" ? { area: r } : r)) };
     this.speak();
   }
   /** Die Sprache gilt für alle Karten. HA hebt Ansichten auf und hängt sie wieder ein, dann zählt wieder die eigene Einstellung. */
@@ -171,6 +171,7 @@ export class HearthPage extends HearthElement {
       case "energy": return html`<hearth-energy data-hass .config=${c}></hearth-energy>`;
       case "map": return c.map ? html`<hearth-map data-hass .config=${c}></hearth-map>` : html`<p>${t("Für die Karte fehlt „map“ in der Einstellung.")}</p>`;
       case "shop": return c.shopping ? html`<hearth-list data-hass .entity=${c.shopping}></hearth-list>` : html`<p>${t("Für den Einkauf fehlt „shopping“ in der Einstellung der Karte.")}</p>`;
+      case "timers": return c.timers.length ? html`<hearth-timers data-hass .lists=${c.timers}></hearth-timers>` : html`<p>${t("Für Timer fehlt „timers“ in der Einstellung der Karte.")}</p>`;
       case "agent": return html`<hearth-agent data-hass .config=${c}></hearth-agent>`;
       case "batteries": return html`<hearth-batteries data-hass .config=${c}></hearth-batteries>`;
       case "system": return html`<hearth-system data-hass .config=${c}></hearth-system>`;

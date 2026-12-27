@@ -12,7 +12,7 @@ export interface Hass {
   states: Record<string, State>; entities: Record<string, Entity>; devices: Record<string, { area_id?: string | null; labels?: string[]; name?: string | null; name_by_user?: string | null; via_device_id?: string | null }>; areas: Record<string, Area>;
   callService(domain: string, service: string, data?: object, target?: object): Promise<unknown>;
   callWS<T>(message: object): Promise<T>;
-  connection: { subscribeMessage<T>(callback: (message: T) => void, message: object): Promise<() => void>; addEventListener?(type: "ready", run: () => void): void; removeEventListener?(type: "ready", run: () => void): void };
+  connection: { subscribeMessage<T>(callback: (message: T) => void, message: object, options?: { resubscribe?: boolean }): Promise<() => void>; addEventListener?(type: "ready" | "disconnected", run: () => void): void; removeEventListener?(type: "ready" | "disconnected", run: () => void): void };
   callApi<T>(method: "GET", path: string): Promise<T>;
   formatEntityAttributeValue?(state: State, attribute: string, value?: unknown): string;
 }
@@ -49,8 +49,8 @@ export interface Printer { entity: string; camera?: string; /** Sensor für die 
 export interface Link { name: string; url: string; icon: string }
 export interface Config { rooms: Room[]; /** statt der Sprache im Profil, „de“ oder „en“ */ language?: string; label: string; strip: string[]; options: Record<string, Option>;
   running: Running[]; calendars: Calendar[]; here?: Here; cameras: string[]; grid?: string; map?: Tracker[];
-  energy?: Energy; weather?: Weather; printer?: Printer; /** Desktop: Bereiche in der Spalte neben der Leiste */ column: string[]; /** Desktop: Karte fürs ganze Haus */ home?: Home; /** Melder je Kamera, bei Bewegung läuft sie auf der Startseite live */ motion: Record<string, string>; system: Group[]; /** Gesprächsagent */ agent?: string; /** Liste hinter „Einkauf“, etwa todo.shopping */ shopping?: string; /** Kacheln unter „Mehr“ */ apps: Link[]; /** Knopf oben im Pop-up, je Seite */ links: Record<string, Link>; battery_label: string; important_label: string; expose_label: string }
-export const DEFAULTS: Omit<Config, "rooms"> = { label: "dashboard", strip: [], options: {}, running: [], calendars: [], cameras: [], column: [], motion: {}, system: [], apps: [], links: {}, battery_label: "battery", important_label: "important", expose_label: "expose" };
+  energy?: Energy; weather?: Weather; printer?: Printer; /** Desktop: Bereiche in der Spalte neben der Leiste */ column: string[]; /** Desktop: Karte fürs ganze Haus */ home?: Home; /** Melder je Kamera, bei Bewegung läuft sie auf der Startseite live */ motion: Record<string, string>; system: Group[]; /** Gesprächsagent */ agent?: string; /** Liste hinter „Einkauf“, etwa todo.shopping */ shopping?: string; /** Listen vom Typ `timer_list`, die dieselben Timer führen, die bevorzugte zuerst */ timers: string[]; /** Kacheln unter „Mehr“ */ apps: Link[]; /** Knopf oben im Pop-up, je Seite */ links: Record<string, Link>; battery_label: string; important_label: string; expose_label: string }
+export const DEFAULTS: Omit<Config, "rooms"> = { label: "dashboard", strip: [], options: {}, running: [], calendars: [], cameras: [], column: [], motion: {}, system: [], timers: [], apps: [], links: {}, battery_label: "battery", important_label: "important", expose_label: "expose" };
 
 export const domain = (id: string) => id.slice(0, id.indexOf("."));
 export const lost = (s?: State) => !s || s.state === "unavailable" || s.state === "unknown";

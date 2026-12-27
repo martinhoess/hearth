@@ -59,6 +59,6 @@ else:
         run(f'{chrome} --window-size={size.replace("x", ",")} --force-device-scale-factor={1 if big else 2} --virtual-time-budget=6000 --use-angle=metal --screenshot={WORK}/s.png "file://{WORK}/{"d" if big else "t"}.html?do={name}" >/dev/null 2>&1'); (OUT / f"{n}.png").write_bytes(get("s.png"))
     if not names:
         for file, size in [("t", "500x852"), *(("d", s) for s in SIZES)]:
-            out = run(f'{chrome} --window-size={size.replace("x", ",")} --virtual-time-budget=240000 --dump-dom "file://{WORK}/{file}.html" 2>/dev/null | grep -o \'<pre id="res">[^<]*\'')
+            out = run(f'{chrome} --window-size={size.replace("x", ",")} --virtual-time-budget=300000 --dump-dom "file://{WORK}/{file}.html" 2>/dev/null | grep -o \'<pre id="res">[^<]*\'')
             print(f"-- {size}"); print("\n".join(out.replace('<pre id="res">', "").strip().split("|"))); bad |= "FEHLT" in out or not out.strip().startswith("<pre")
 run(f"rm -rf {WORK}"); sys.exit(bad)

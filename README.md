@@ -225,6 +225,7 @@ system:                       # several entities in one row become "33 to 39 °C
   - { title: UPS, rows: [{ name: Rack, icon: power-plug-battery, entities: [sensor.ups_runtime], note: { name: Load, entity: sensor.ups_load } }] }
 agent: conversation.home      # who answers on the assistant page
 shopping: todo.shopping       # the list, its count is on the bar
+timers: [timer_list.kitchen, timer_list.office]     # start and cancel timers on the More page. Several lists are for speakers that keep the same timers, the first one available is used
 apps: [{ name: Printer, icon: printer-3d, url: "app://" }]     # tiles on the More page
 links: { agent: { name: Sessions, icon: open-in-new, url: "https://example.org/" } }     # button at the top of a page or of "room/<area>"
 battery_label: battery        # label on battery sensors, those below 50% are listed right away

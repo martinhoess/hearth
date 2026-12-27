@@ -9,8 +9,8 @@ import { icon } from "../base/icon.ts";
  * 6 px breiten Griff zu. Das `input` darunter bleibt für Tastatur und VoiceOver.
  */
 export class HearthSlider extends LitElement {
-  static override properties = { value: { type: Number }, min: { type: Number }, max: { type: Number }, step: { type: Number }, label: {}, icon: {}, unit: {}, tall: { type: Boolean }, disabled: { type: Boolean } };
-  declare value: number; declare min: number; declare max: number; declare step: number; declare label: string; declare icon?: string; declare unit?: string; declare tall: boolean; declare disabled: boolean;
+  static override properties = { value: { type: Number }, min: { type: Number }, max: { type: Number }, step: { type: Number }, label: {}, text: {}, icon: {}, unit: {}, tall: { type: Boolean }, disabled: { type: Boolean } };
+  declare value: number; declare min: number; declare max: number; declare step: number; declare label: string; /** Wert in Worten, wenn die Zahl allein nichts sagt */ declare text?: string; declare icon?: string; declare unit?: string; declare tall: boolean; declare disabled: boolean;
   private pending = new Pending(this); private swipe = new Swipe(); private start = 0; private shown = 0;
   constructor() { super(); Object.assign(this, { value: 0, min: 0, max: 100, step: 1, label: "", tall: false, disabled: false }); }
   private send(type: "slide" | "commit", value: number) {
@@ -41,7 +41,7 @@ export class HearthSlider extends LitElement {
   protected override render() {
     const v = (this.shown = this.pending.show(this.value));
     return html`<div class="bar" @pointerdown=${this.down} @pointermove=${this.move} @pointerup=${this.up} @pointercancel=${this.cancel}>
-      <input type="range" min=${this.min} max=${this.max} step=${this.step} .value=${String(v)} ?disabled=${this.disabled} aria-label=${this.label}
+      <input type="range" min=${this.min} max=${this.max} step=${this.step} .value=${String(v)} ?disabled=${this.disabled} aria-label=${this.label} aria-valuetext=${this.text ?? nothing}
         style="--p:${((v - this.min) / (this.max - this.min)) * 100}%" @input=${(e: Event) => { e.stopPropagation(); this.send("slide", +(e.target as HTMLInputElement).value); }} @change=${(e: Event) => { e.stopPropagation(); this.send("commit", +(e.target as HTMLInputElement).value); }}>
       ${this.icon ? icon(this.icon) : nothing}${this.unit ? html`<output>${digits_of(v)}${this.unit}</output>` : nothing}</div>`;
   }

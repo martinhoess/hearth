@@ -46,9 +46,11 @@ export function make_hass(log: unknown[] = []): Hass & { set(id: string, state: 
   add("switch.secret", "office", "on", { friendly_name: "Versteckt" }, { hidden: true });
   const noon = new Date(); noon.setHours(0, 0, 20, 0); const today = noon.getTime() / 1000, review = (id: string, camera: string, at: number, objects: string[], has_been_reviewed: boolean) => ({ id, camera: camera + "_nvr", start_time: today + at, end_time: today + at + 8, has_been_reviewed, thumb_path: `/media/clips/review/${id}.webp`, data: { objects } });
   const reviews = [review("r1", "door", 0, ["person"], true), review("r2", "door", 2, ["car"], false), review("r3", "door", 4, ["klingel", "person"], false), review("r4", "yard", 1, ["bewegungsmelder"], true), review("r5", "door", -86400, ["person-verified"], false)];
+  /** Laufende Timer der Liste, wie HA sie meldet. */
+  let tell: ((m: unknown) => void) | undefined, timers: any[] = []; const as_dict = (x: any) => ({ ...x, remaining: x.finishes_at ? (Date.parse(x.finishes_at) - Date.now()) / 1000 : 0 });
   let items: { uid: string; summary: string; status: string }[] = [], uid = 0, listen: (() => void) | undefined;
   const hass: any = {
-    listening: () => !!listen,
+    listening: () => !!listen, counting: () => !!tell,
     language: "de",
     states, entities, devices,
     areas: { living: { area_id: "living", name: "Wohnzimmer", icon: "mdi:sofa", temperature_entity_id: "sensor.living_t", humidity_entity_id: "sensor.living_h" }, office: { area_id: "office", name: "Büro", icon: "mdi:desk", temperature_entity_id: "sensor.office_t", humidity_entity_id: "sensor.office_h" },
@@ -64,7 +66,7 @@ export function make_hass(log: unknown[] = []): Hass & { set(id: string, state: 
       if (hass.slow) await new Promise((r) => setTimeout(r, hass.slow)); const now = Date.now();
       return { [m.statistic_ids?.[0]]: Array.from({ length: 288 }, (_, i) => ({ start: now - 864e5 + i * 3e5, mean: 18 + 3 * Math.sin(i / 40) })) };
     },
-    connection: { async subscribeMessage(f: (m: unknown) => void, m: any) { log.push(m.type); listen = () => f({ items: items.map((i) => ({ ...i })) }); listen(); return () => { listen = undefined; }; } },
+    connection: { ready: new Set<() => void>(), disconnected: new Set<() => void>(), addEventListener(type: "ready" | "disconnected", f: () => void) { this[type].add(f); }, removeEventListener(type: "ready" | "disconnected", f: () => void) { this[type].delete(f); }, async subscribeMessage(f: (m: unknown) => void, m: any) { log.push(m.type); if (m.type === "timer_list/item/subscribe") { if (hass.absent || current.states[m.entity_id].state === "unavailable") throw new Error("weg"); await null; const own = (tell = (x: unknown) => f(x)); tell({ type: "timers", timers: timers.map(as_dict) }); return () => { log.push("abgemeldet"); if (tell === own) tell = undefined; }; } listen = () => f({ items: items.map((i) => ({ ...i })) }); listen(); return () => { listen = undefined; }; } },
     async callApi(_: string, path: string) {
       log.push(path.split("?")[0]); const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
       const all = (n: number, days: number, summary: string) => ({ summary, start: { date: day(n) }, end: { date: day(n + days) } });
@@ -74,6 +76,8 @@ export function make_hass(log: unknown[] = []): Hass & { set(id: string, state: 
       log.push([d + "." + s, target?.entity_id, data]);
       const id = target?.entity_id ?? ""; if (hass.refuse) throw new Error("abgelehnt");
       if (/turn_on|turn_off|toggle/.test(s)) this.set(id, s === "turn_on" || (s === "toggle" && states_of(this)[id].state === "off") ? "on" : "off", data.brightness_pct ? { brightness: Math.round(data.brightness_pct * 2.55) } : {});
+      if (s === "create_timer") { const x = { timer_id: "t" + ++uid, name: data.name ?? null, status: "active", created_duration: data.duration, finishes_at: new Date(Date.now() + data.duration * 1000).toISOString() }; timers.push(x); tell?.({ type: "change", event_type: "created", timer: as_dict(x) }); }
+      if (s === "cancel_timer") { const x = timers.find((i) => i.timer_id === data.timer_id); if (x) { timers = timers.filter((i) => i !== x); tell?.({ type: "change", event_type: "cancelled", timer: { ...as_dict(x), status: "cancelled", finishes_at: null } }); } }
       if (d === "todo") {
         if (s === "add_item") items.push({ uid: "u" + ++uid, summary: data.item, status: "needs_action" }); if (s === "update_item") items.find((i) => i.uid === data.item)!.status = data.status; if (s === "remove_completed_items") items = items.filter((i) => i.status !== "completed");
         this.set(id, String(items.filter((i) => i.status !== "completed").length)); listen?.();
@@ -105,7 +109,7 @@ export const config: Config = { ...DEFAULTS, strip: ["Steckdose"], grid: "sensor
   energy: { now: [{ entity: "sensor.home_w", name: "Haus", icon: "home-lightning-bolt", color: "bad" }, { entity: "sensor.balcony_w", name: "Balkon", icon: "solar-panel", color: "good" }, { entity: "sensor.soc", name: "Akku", icon: "battery-60", color: "light", above: 10 }], chart: ["sensor.home_w", "sensor.balcony_w"], solar: { name: "Dach", entity: "sensor.roof_w" },
     sums: [{ name: "Verbrauch", icon: "home-lightning-bolt", color: "bad", day: "sensor.use_day", month: "sensor.use_month", year: "sensor.use_year" }, { name: "Balkon", icon: "solar-panel", color: "good", day: "sensor.use_tomorrow", month: "sensor.use_day", year: "sensor.use_month", tomorrow: "sensor.use_tomorrow" }] },
   system: [{ title: "Rack", rows: [{ name: "Festplatten", icon: "harddisk", entities: ["sensor.disk_1", "sensor.disk_2"] }] }, { title: "USV", rows: [{ name: "Büro", icon: "power-plug-battery", entities: ["sensor.ups"], note: { name: "Last", entity: "sensor.ups_load" } }] }],
-  agent: "conversation.test", shopping: "todo.shopping", apps: [{ name: "3D-Drucker", icon: "printer-3d", url: "app://printer" }], links: { agent: { name: "Sitzungen", icon: "open-in-new", url: "https://example.org/" } },
+  agent: "conversation.test", shopping: "todo.shopping", timers: ["timer_list.away", "timer_list.speaker"], apps: [{ name: "3D-Drucker", icon: "printer-3d", url: "app://printer" }], links: { agent: { name: "Sitzungen", icon: "open-in-new", url: "https://example.org/" } },
   map: [{ entity: "device_tracker.phone", name: "Telefon", icon: "cellphone", color: "cool" }, { entity: "device_tracker.car", name: "Auto", icon: "car", color: "bad" }, { entity: "device_tracker.old", name: "Alt", icon: "car", color: "good", off: true }],
   rooms: [{ area: "office" }, { area: "living" }, { area: "bath" }, { area: "toilet" }],
   options: { "sensor.soil": { icon: "flower", group: "Pflanzen", low: 15 }, "switch.work": { confirm: "always", icon: "briefcase", verbs: ["Einbuchen", "Ausbuchen"], timer: { off: "sensor.work_next_stop", on: "sensor.work_next_start" }, workday: ["calendar.holidays"] }, "switch.heater": { icon: "fan-auto", color: "heat", group: "Klima" }, "switch.pc": { confirm: "off", icon: "desktop-tower-monitor" }, "climate.living": { icon: "radiator", labels: { schedule: "Zeitplan", boost: "Boost", away: "Weg", frost_guard: "Frostschutz" } }, "fan.living": { icon: "fan", labels: { "Natural Wind": "Natur", "Straight Wind": "Normal" } }, "switch.blanket": { group: "Klima", color: "heat", icon: "sofa-single" } } };

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Die Pop-up-Seiten hinter der Leiste und „Mehr“: Energie, Einkauf, Karte, Batterien, System und Agent.
+Die Pop-up-Seiten hinter der Leiste und „Mehr“: Energie, Einkauf, Timer, Karte, Batterien, System und Agent.
 
 
 ## Requirements
@@ -64,6 +64,25 @@ Die Einkaufsseite SHALL die eingestellte Liste von Home Assistant zeigen, mit de
 #### Scenario: Lange im Hintergrund
 - **WHEN** Home Assistant die Seite aus- und wieder einhängt
 - **THEN** zeigt die Liste weiter jede Änderung (Beleg: `tools/browser.py`, „wieder eingehängt, Liste lebt“)
+
+### Requirement: Timer
+Die Timerseite SHALL Timer von einer Minute bis 23:59 h auf die Minute genau in einer `timer_list` starten und alle laufenden mit Restzeit zeigen. Von mehreren eingestellten Listen SHALL sie die erste erreichbare benutzen. Ohne Einstellung gibt es keine Kachel, am Desktop steht sie nicht unter „Geräte“.
+
+#### Scenario: Dauer stellen
+- **WHEN** der Regler gezogen oder die Minuten eingetippt werden und „Start“ angetippt wird
+- **THEN** startet genau ein Timer mit der Dauer, die dort steht, auch bei doppeltem Tipp (Beleg: `tools/browser.py`, „Start nimmt die eingetippte Dauer“, „Regler stellt“, „doppelter Tipp stellt nur einen“)
+
+#### Scenario: Abbrechen
+- **WHEN** ein laufender Timer zweimal angetippt wird
+- **THEN** endet genau dieser, nach einem Tipp noch keiner (Beleg: `tools/browser.py`, „zweiter Tipp bricht genau diesen ab“)
+
+#### Scenario: Liste fällt aus
+- **WHEN** die benutzte Liste nicht erreichbar ist
+- **THEN** springt die nächste ein, und ohne erreichbare Liste ist „Start“ gesperrt und der Grund steht da (Beleg: `tools/browser.py`, „die andere Liste springt ein“, „kein Gerät da“)
+
+#### Scenario: Home Assistant startet neu
+- **WHEN** die Verbindung wieder steht, die Liste aber noch fehlt
+- **THEN** versucht es die Seite von selbst weiter, bis die Timer wieder dastehen (Beleg: `tools/browser.py`, „kommt von selbst wieder“)
 
 ### Requirement: Karte
 Die Karte SHALL das Pop-up in der Höhe füllen und je Gerät einen Knopf haben, der es samt Spur ein- und ausblendet. Die Auswahl SHALL auf dem Telefon gemerkt bleiben.
