@@ -63,7 +63,7 @@ Die Startseite SHALL fest über der Leiste zeigen, was gerade läuft, auch beim 
 - **THEN** steht nur die Meldung über die ganze Breite (Beleg: `test/home.test.ts`, „Meldung verdrängt“)
 
 ### Requirement: Termine
-Die Startseite SHALL Termine von heute und morgen in je einer Zeile zeigen, höchstens zwei je Tag, und beim Antippen eine Woche. Zuerst SHALL Termine mit Uhrzeit stehen, danach ganztägige in der Reihenfolge der Kalender. Von Kalendern mit `work` SHALL nur der nächste Termin vorn stehen, weitere hinter allem anderen.
+Die Startseite SHALL Termine von heute und morgen in je einer Zeile zeigen, höchstens zwei je Tag, und beim Antippen eine Woche. Zuerst SHALL Termine mit Uhrzeit stehen, danach ganztägige in der Reihenfolge der Kalender. Von Kalendern mit `work` SHALL nur der nächste Termin vorn stehen, weitere hinter allem anderen. Abgehakte Termine (Titel beginnt mit ✅) SHALL grau mit Haken ganz hinten stehen.
 
 #### Scenario: Freier Tag
 - **WHEN** ein Kalender mit `off` einen ganztägigen Termin hat
@@ -72,6 +72,10 @@ Die Startseite SHALL Termine von heute und morgen in je einer Zeile zeigen, höc
 #### Scenario: Urlaub
 - **WHEN** ein Kalender mit `today: false` heute und morgen einen Termin hat
 - **THEN** steht er nur bei morgen (Beleg: `test/home.test.ts`, „Termine am Telefon“)
+
+#### Scenario: Abgehakt
+- **WHEN** der Titel eines Termins mit ✅ beginnt
+- **THEN** steht er grau mit Haken hinter allen anderen des Tages, und der nächste offene Arbeitstermin bleibt vorn (Beleg: `test/home.test.ts`, „Abgehaktes“)
 
 #### Scenario: Zu wenig Platz
 - **WHEN** ein langer und ein kurzer Titel in einer Zeile stehen

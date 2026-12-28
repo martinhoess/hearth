@@ -66,6 +66,13 @@ test("Termine am Telefon: Uhrzeit zuerst, Urlaub nicht heute, Arbeit nur an Arbe
   const half = [at(leave, 14, "12:00", "17:00", "Halber Tag"), at(job, 14, "08:45", "09:15", "Daily")]; assert.equal(relevant(half, start, 7).length, 2, "nur Ganztägiges macht frei");
   const over = [whole(office, 15, 18, "Messe"), whole(leave, 15, 16, "Urlaub")]; assert.equal(relevant(over, start, 7).length, 2, "teils frei: bleibt in der Woche"); assert.deepEqual([14, 15, 16].map((n) => ranked_day(over, new Date(2026, 11, n), start).map((e) => e.title)), [[], ["Urlaub"], ["Messe"]], "aber nicht am freien Tag"); assert.deepEqual(by_day([over[0]], 9, start, 4, over).map((d) => [d.day.getDate(), ...d.entries.map((x) => x.entry.title)]), [[14], [16, "Messe"]], "am Desktop ab dem ersten Arbeitstag"); assert.equal(relevant([whole(office, 13, 15, "x"), whole(leave, 14, 15, "y")], start, 7).length, 1, "zählt erst ab heute");
 });
+test("Abgehaktes: ✅ vorn im Titel, steht hinter allem anderen", () => {
+  const list = [all("✅ 🚚 Mülltonne", "2026-01-12", "2026-01-13"), all("🚚 Papiertonne", "2026-01-12", "2026-01-13"), all("Haken ✅ hinten", "2026-01-12", "2026-01-13")];
+  assert.deepEqual(list.map((e) => [e.title, e.done]), [["Mülltonne", true], ["Papiertonne", false], ["Haken ✅ hinten", false]]);
+  assert.deepEqual(ranked_day(list, day, day).map((e) => e.title), ["Papiertonne", "Haken ✅ hinten", "Mülltonne"]);
+  const job = (h: number, summary: string) => to_entry({ summary, start: { dateTime: new Date(2026, 0, 12, h).toISOString() }, end: { dateTime: new Date(2026, 0, 12, h + 1).toISOString() } }, { ...cal, work: true });
+  assert.deepEqual(ranked_day([job(9, "✅ Daily"), job(10, "Review"), list[1]], day, day).map((e) => e.title), ["Review", "Papiertonne", "Daily"], "der nächste offene Arbeitstermin bleibt vorn");
+});
 test("Laden: Arbeit an freien Tagen fehlt überall, geänderte Einstellung lädt neu", async () => {
   const job = { entity: "calendar.t_job", icon: "a", work: true }, leave = { entity: "calendar.t_leave", icon: "b", off: true }, now = new Date(2026, 11, 14, 7);
   const h = { callApi: async (_: string, path: string) => (path.includes("t_leave") ? [{ summary: "Frei", start: { date: "2026-12-15" }, end: { date: "2026-12-16" } }] : [14, 15].map((n) => ({ summary: "Daily " + n, start: { dateTime: `2026-12-${n}T08:45:00` }, end: { dateTime: `2026-12-${n}T09:15:00` } }))) } as never;

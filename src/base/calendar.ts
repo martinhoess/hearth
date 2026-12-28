@@ -1,7 +1,7 @@
 import type { Calendar, Hass } from "./ha.ts";
 import { short_day, t } from "./text.ts";
 
-export interface Entry { calendar: Calendar; title: string; start: Date; /** gehört nicht mehr dazu */ end: Date; all_day: boolean }
+export interface Entry { calendar: Calendar; title: string; start: Date; /** gehört nicht mehr dazu */ end: Date; all_day: boolean; /** abgehakt: Titel beginnt mit ✅ */ done: boolean }
 type Raw = { summary?: string; start: { date?: string; dateTime?: string }; end: { date?: string; dateTime?: string } };
 
 export const day_start = (d: Date, plus = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + plus);
@@ -11,7 +11,7 @@ const at = (x: { date?: string; dateTime?: string }) => { if (x.dateTime) return
 export function to_entry(raw: Raw, calendar: Calendar): Entry {
   let title = (raw.summary ?? "").replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, "").trim();
   if (calendar.trim && title.endsWith(calendar.trim)) title = title.slice(0, -calendar.trim.length).trim();
-  return { calendar, title: title || t("Termin"), start: at(raw.start), end: at(raw.end), all_day: !raw.start.dateTime };
+  return { calendar, title: title || t("Termin"), start: at(raw.start), end: at(raw.end), all_day: !raw.start.dateTime, done: /^\s*✅/u.test(raw.summary ?? "") };
 }
 /** Termine eines Tages in der Reihenfolge der Kalender, dann nach Uhrzeit. Vorbei ist vorbei. */
 export function on_day(list: Entry[], day: Date, now = new Date()): Entry[] {
@@ -30,10 +30,11 @@ export function ranked_day(list: Entry[], day: Date, now = new Date()): Entry[] 
   const today = +day_start(day) === +day_start(now), off = is_off(list, day), all = on_day(list, day, now).filter((e) => e.calendar.home !== false && !(today && e.calendar.today === false) && !(off && e.calendar.work));
   return ranked(all, day);
 }
-/** Mit `whole` steht auch die Arbeit einfach nach Uhrzeit. */
+/** Mit `whole` steht auch die Arbeit einfach nach Uhrzeit. Abgehaktes macht als Erstes Platz. */
 function ranked(all: Entry[], day: Date, whole = false): Entry[] {
-  const timed = all.filter((e) => !e.all_day && e.start >= day).sort((a, b) => +a.start - +b.start), next = timed.find((e) => e.calendar.work), later = whole ? [] : timed.filter((e) => e.calendar.work && e !== next);
-  return [...timed.filter((e) => !later.includes(e)), ...all.filter((e) => !timed.includes(e)), ...later];
+  const timed = all.filter((e) => !e.all_day && e.start >= day).sort((a, b) => +a.start - +b.start), next = timed.find((e) => e.calendar.work && !e.done), later = whole ? [] : timed.filter((e) => e.calendar.work && e !== next);
+  const list = [...timed.filter((e) => !later.includes(e)), ...all.filter((e) => !timed.includes(e)), ...later];
+  return [...list.filter((e) => !e.done), ...list.filter((e) => e.done)];
 }
 /** Tage mit Terminen, heute immer. Jeder Termin steht einmal, an seinem ersten Tag ab heute; dauert er länger, nennt `until` den letzten. Höchstens `fits` je Tag, ausgewählt wie am Telefon und nach Uhrzeit gezeigt, `more` zählt den Rest. Arbeit rückt auf den ersten Tag, der nach `every` (alle Kalender) nicht frei ist. */
 export function by_day(list: Entry[], most: number, now = new Date(), fits = Infinity, every = list): { day: Date; entries: { entry: Entry; until?: Date }[]; more: number }[] {

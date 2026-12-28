@@ -70,7 +70,7 @@ export function make_hass(log: unknown[] = []): Hass & { set(id: string, state: 
     async callApi(_: string, path: string) {
       log.push(path.split("?")[0]); const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
       const all = (n: number, days: number, summary: string) => ({ summary, start: { date: day(n) }, end: { date: day(n + days) } });
-      return { private: [all(0, 1, "Besuch (privat)"), all(1, 1, "Frühstück bei den Nachbarn"), all(3, 1, "Werkstatt")], waste: [all(1, 1, "🚚 Papiertonne"), all(4, 1, "🚚 Restmüll")], holidays: [all(-1, 4, "Ferien")], routine: [all(0, 1, "Filter reinigen"), all(2, 1, "Pflanzen gießen")] }[path.split(/[.?]/)[1]] ?? [];
+      return { private: [all(0, 1, "Besuch (privat)"), all(1, 1, "Frühstück bei den Nachbarn"), all(3, 1, "Werkstatt")], waste: [all(1, 1, "🚚 Papiertonne"), all(4, 1, "✅ 🚚 Restmüll")], holidays: [all(-1, 4, "Ferien")], routine: [all(0, 1, "Filter reinigen"), all(2, 1, "Pflanzen gießen")] }[path.split(/[.?]/)[1]] ?? [];
     },
     async callService(d: string, s: string, data: any, target: any) {
       log.push([d + "." + s, target?.entity_id, data]);

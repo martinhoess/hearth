@@ -14,8 +14,9 @@ abstract class Dates extends HearthElement {
   declare config: Config; declare list?: Entry[] | null; /** so weit voraus */ declare days: number;
   constructor() { super(); this.days = 7; new Every(this, 5 * 60e3, () => { this.requestUpdate(); load_week(this.hass, this.config.calendars, new Date(), this.days).then((l) => { this.list = l; }, () => { this.list ??= null; }); }); }
 }
-/** Uhrzeit nur an dem Tag, an dem er beginnt. */
-const label = (e: Entry, day: Date) => html`${e.all_day || e.start < day ? nothing : html`<time>${clock(e.start)}</time> `}${e.title}`;
+/** Uhrzeit nur an dem Tag, an dem er beginnt. Abgehaktes ist grau. */
+const label = (e: Entry, day: Date) => { const text = html`${e.all_day || e.start < day ? nothing : html`<time>${clock(e.start)}</time> `}${e.title}`; return e.done ? html`<span style="color:var(--h-soft)">${text}</span>` : text; };
+const color = (e: Entry) => (e.done ? "soft" : e.calendar.color ?? "plum"), sign = (e: Entry) => (e.done ? "check-circle" : e.calendar.icon);
 
 /** Termine flach: eine Zeile für heute, eine für morgen, höchstens zwei je Tag. */
 export class HearthAgenda extends Dates {
@@ -33,7 +34,7 @@ export class HearthAgenda extends Dates {
     const now = new Date(), row = (plus: number) => {
       const day = day_start(now, plus), all = ranked_day(this.list ?? [], day, now);
       return html`<span class="day"><b>${plus ? t("Morgen") : t("Heute")}</b><span><span class="list">${this.list === undefined ? nothing : this.list === null ? html`<span class="none">${t("nicht erreichbar")}</span>`
-        : all.length ? all.slice(0, MOST).map((e) => html`<span style="--c:var(--h-${e.calendar.color ?? "plum"})">${icon(e.calendar.icon)}<i>${label(e, day)}</i></span>`) : html`<span class="none">${t("frei")}</span>`}</span>${all.length > MOST ? html`<small>+${all.length - MOST}</small>` : nothing}</span></span>`; };
+        : all.length ? all.slice(0, MOST).map((e) => html`<span style="--c:var(--h-${color(e)})">${icon(sign(e))}<i>${label(e, day)}</i></span>`) : html`<span class="none">${t("frei")}</span>`}</span>${all.length > MOST ? html`<small>+${all.length - MOST}</small>` : nothing}</span></span>`; };
     return html`<button type="button" aria-label=${t("Termine der Woche")} @click=${() => this.open("page/week")}>${row(0)}${row(1)}</button>`;
   }
 }
@@ -43,7 +44,7 @@ export class HearthWeek extends Dates {
   protected override render() {
     const now = new Date(), list = this.list?.filter((e) => +e.end > +now).sort((a, b) => Math.max(+a.start, +day_start(now)) - Math.max(+b.start, +day_start(now)));
     return html`<div class="stack">${this.list === undefined ? html`<p class="none">${t("Termine werden geladen …")}</p>` : !list ? html`<p class="none">${t("Kein Kalender antwortet.")}</p>` : !list.length ? html`<p class="none">${t("In den nächsten sieben Tagen steht nichts an.")}</p>`
-      : list.map((e) => line({ icon: e.calendar.icon, color: e.calendar.color ?? "plum", name: label(e, day_start(now)), value: html`<i>${day_name(e.start, now)}</i>` }))}</div>`;
+      : list.map((e) => line({ icon: sign(e), color: color(e), name: label(e, day_start(now)), value: html`<i>${day_name(e.start, now)}</i>` }))}</div>`;
   }
 }
 /** Desktop: heute und die nächsten Tage mit Terminen untereinander. Als Kachel höchstens vier Tage ohne Wiederkehrendes, mit `full` alles. */
@@ -60,7 +61,7 @@ export class HearthDays extends Dates {
   protected override render() {
     const now = new Date(), list = this.list, days = list ? by_day(this.full ? list : list.filter((e) => e.calendar.home !== false), this.full ? 99 : 4, now, this.full ? Infinity : 4, list) : [];
     const inside = list === undefined ? html`<span class="none">${t("Termine werden geladen …")}</span>` : list === null ? html`<span class="none">${t("Kein Kalender antwortet.")}</span>`
-      : days.map(({ day, entries, more }, n) => html`<span class="day ${n ? "" : "today"}"><b>${day_name(day, now)}</b><span>${entries.length ? entries.map(({ entry: e, until }, i) => html`<span style="--c:var(--h-${e.calendar.color ?? "plum"})">${icon(e.calendar.icon)}<i>${label(e, day)}</i>${until ? html`<small>(${t("bis {}", short_day(until))})</small>` : nothing}${more && i === entries.length - 1 ? html`<small class="more">+${more}</small>` : nothing}</span>`) : html`<span class="none">${t("frei")}</span>`}</span></span>`);
+      : days.map(({ day, entries, more }, n) => html`<span class="day ${n ? "" : "today"}"><b>${day_name(day, now)}</b><span>${entries.length ? entries.map(({ entry: e, until }, i) => html`<span style="--c:var(--h-${color(e)})">${icon(sign(e))}<i>${label(e, day)}</i>${until ? html`<small>(${t("bis {}", short_day(until))})</small>` : nothing}${more && i === entries.length - 1 ? html`<small class="more">+${more}</small>` : nothing}</span>`) : html`<span class="none">${t("frei")}</span>`}</span></span>`);
     return this.full ? html`<div class="days">${inside}</div>` : html`<button type="button" class="days" aria-label=${t("Alle Termine")} @click=${() => this.open("page/week")}>${inside}</button>`;
   }
 }
