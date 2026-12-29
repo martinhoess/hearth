@@ -4,12 +4,10 @@ import { HearthElement } from "../base/element.ts";
 import { shared } from "../base/style.ts";
 import { t } from "../base/text.ts";
 import { icon } from "../base/icon.ts";
-import { type Config, type Hass, type Room, resolve_room } from "../base/ha.ts";
+import type { Config, Hass, Room } from "../base/ha.ts";
 import { slot, slots } from "../blocks/key.ts";
+import { MOST_KEYS, card_keys } from "../blocks/draw.ts";
 
-const MOST = 5;
-/** Knöpfe einer Karte: eingestellte Plätze oder die ersten Geräte des Raums. */
-export const card_keys = (h: HearthElement["hass"], room: Room, c: Config) => (room.keys ?? (h.areas[room.area] ? resolve_room(h, room, c).devices : [])).slice(0, MOST);
 /** Raumkarte am Desktop: oben die Kachel des Raums, darunter bis zu fünf Geräte in einer Reihe. Ohne `room` die Karte fürs ganze Haus. */
 export class HearthCard extends HearthElement {
   static override properties = { room: { attribute: false }, config: { attribute: false } };
@@ -25,7 +23,7 @@ export class HearthCard extends HearthElement {
     @container (max-width: 380px) { .keys:not(.many) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .many { --h-key-name: none; } }
   `];
   protected override render() {
-    const h = this.hass, c = this.config, r = this.room, keys = r ? card_keys(h, r, c) : c.home!.keys.slice(0, MOST);
+    const h = this.hass, c = this.config, r = this.room, keys = r ? card_keys(h, r, c) : c.home!.keys.slice(0, MOST_KEYS);
     this.ids = [...keys, r?.head]; this.drawn = slots(h, c, this.ids);
     return html`<section>${r ? html`<hearth-tile data-hass plain .room=${r} .config=${c}></hearth-tile>` : html`<div class="house">${icon(c.home!.icon ?? "home")}${c.home!.name ?? t("Haus")}</div>`}
       ${this.drawn.endsWith("1") && r?.head ? html`<div class="top">${slot(h, c, r.head)}</div>` : nothing}

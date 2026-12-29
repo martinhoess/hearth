@@ -65,7 +65,7 @@ export class HearthEnergy extends HearthElement {
     .corner { font-weight: 300; font-size: 2.25rem; line-height: 1; font-variant-numeric: tabular-nums; }
   `];
   protected override render() {
-    const e = this.e; if (!e) return html`<p class="none">${t("Für die Energieseite fehlt „energy“ in der Einstellung der Karte.")}</p>`;
+    const e = this.e; if (!e) return nothing;
     const s = this.hass.states, night = s["sun.sun"]?.state === "below_horizon";
     const known = (this.uses ?? []).map((u) => ({ name: u.name, w: value_of(s[u.id]) })).filter((u): u is { name: string; w: number } => u.w !== undefined), top = known.filter((u) => u.w >= FROM).sort((a, b) => b.w - a.w).slice(0, MOST), solar = e.solar, [first, second] = e.chart;
     return html`<div class="stack"><h3>${t("Jetzt")}</h3><div class="panel">${flow(this.hass, this.config)}

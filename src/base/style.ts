@@ -14,6 +14,17 @@ export const tokens = css`
   @media (min-height: 900px) { :host { --h-row: 60px; } }  /* große iPhones: der Platz geht in die Zeilen statt in eine Lücke unten */
   @media (prefers-reduced-motion: reduce) { :host { --h-quick: 0s; --h-move: 0s; } }
 `;
+/** Eine einzelne Karte trägt die Farben des Themas. Akzente bleiben, auf hellem Grund dunkler, sonst wären sie als Text nicht zu lesen. */
+export const themed = css`
+  :host([look="theme"]) {
+    --h-card: var(--ha-card-background, var(--card-background-color, #262320)); --h-ink: var(--primary-text-color, #ece7dd); --h-soft: var(--secondary-text-color, #a89f92); --h-line: var(--divider-color, #37322c);
+    --h-ground: var(--primary-background-color, #0e0c0a); --h-sheet: var(--primary-background-color, #131110); --h-bar: var(--h-sheet);
+    --h-hover: color-mix(in srgb, var(--h-ink) 4%, var(--h-card)); --h-raised: color-mix(in srgb, var(--h-ink) 8%, var(--h-card)); --h-high: color-mix(in srgb, var(--h-ink) 16%, var(--h-card)); --h-r-card: var(--ha-card-border-radius, 12px);
+  }
+  :host([look="theme"][light]) {
+    --h-light: #8a5d00; --h-heat: #a8500f; --h-cool: #2f629c; --h-good: #3d6f2d; --h-bad: #b3402c; --h-warn: #8a5d00; --h-plum: #6c4aa0; --h-on-light: #fff; --h-on-bad: #fff; --h-knob: #fff; --h-grip: var(--h-ink); --h-bright: 0; color-scheme: light;
+  }
+`;
 export const shared = css`
   *, *::before, *::after { box-sizing: border-box; min-inline-size: 0; }
   :host { display: block; }

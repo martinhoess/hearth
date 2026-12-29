@@ -19,14 +19,14 @@ export class HearthStrip extends HearthElement {
     .run { position: relative; flex: 1 1 0; display: flex; align-items: center; gap: 9px; block-size: var(--h-row); padding-inline: 12px; border-radius: var(--h-r-card); background: var(--h-card); overflow: hidden; text-align: start; color: inherit; text-decoration: none; }
     .run > * { position: relative; }
     .run > i { position: absolute; inset-block: 0; inset-inline-start: 0; background: color-mix(in srgb, var(--c) 38%, transparent); }
-    ha-icon { color: oklch(from var(--c) max(l, .65) c h); }  /* ein dunkles Lila wäre auf der Karte kaum zu sehen */
+    ha-icon { color: oklch(from var(--c) max(l, var(--h-bright, .65)) c h); }  /* ein dunkles Lila wäre auf der Karte kaum zu sehen */
     span { font-size: var(--h-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: var(--h-xs); line-height: 1.3; color: color-mix(in srgb, currentColor 90%, transparent); } span:has(small) { line-height: 1.3; }
     b { flex: none; margin-inline-start: auto; font-weight: 500; font-size: var(--h-m); font-variant-numeric: tabular-nums; }
     .tight span { display: none; }
     .armed { box-shadow: inset 0 0 0 2px var(--h-bad); }
     .alarm i { background: var(--h-bad); }
-    .alarm :is(ha-icon, span) { color: #1c0f0c; }
+    .alarm :is(ha-icon, span) { color: var(--h-on-bad, #1c0f0c); }
     .alarm span { font-weight: 500; font-size: 1rem; }
   `];
   /** Scharf ist dieser eine Timer. Rückt der nächste nach, gilt der erste Tipp nicht mehr. */

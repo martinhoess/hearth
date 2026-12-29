@@ -20,7 +20,7 @@ export class HearthRow extends HearthSwitch {
     .more.planned { color: var(--h-light); }
     .switch { inline-size: 52px; }
     .switch::before { content: ""; grid-area: 1/1; inline-size: 46px; block-size: 28px; border-radius: 14px; background: var(--h-high); }
-    .switch::after { content: ""; grid-area: 1/1; inline-size: 22px; block-size: 22px; border-radius: 50%; background: var(--h-ink); translate: -9px 0; transition: translate var(--h-quick) ease-out; }
+    .switch::after { content: ""; grid-area: 1/1; inline-size: 22px; block-size: 22px; border-radius: 50%; background: var(--h-knob, var(--h-ink)); translate: -9px 0; transition: translate var(--h-quick) ease-out; }
     .switch[aria-pressed="true"]::before { background: var(--c); }
     .switch[aria-pressed="true"]::after { translate: 9px 0; }
     .switch.armed::before { outline: 2px solid var(--h-bad); outline-offset: 2px; }

@@ -11,7 +11,7 @@ npm run build                  # dist/hearth.js, Größe steht in der Ausgabe
 python3 tools/browser.py       # Bedienung, Leistung und Englisch in Chrome, nur Zeilen „ok“, Exit 0
 ```
 
-`tools/browser.py` prüft die Telefonseite bei 500 × 852 und die Desktop-Seite bei 1230 × 1300, 1536 × 1600 und 3072 × 1600. Die Ausgabe hat je Größe einen Abschnitt „-- …“, fehlt
+`tools/browser.py` prüft die Telefonseite bei 500 × 852, die Desktop-Seite bei 1230 × 1300, 1536 × 1600 und 3072 × 1600 und die einzelnen Karten bei 500 × 900. Die Ausgabe hat je Größe einen Abschnitt „-- …“, fehlt
 einer oder ist er leer, ist der Lauf rot.
 
 Ohne Chrome auf diesem Rechner läuft `tools/browser.py` mit `HEARTH_MAC=<Name>` auf einem Mac (Kopf der Datei).
@@ -19,7 +19,7 @@ Ohne Chrome auf diesem Rechner läuft `tools/browser.py` mit `HEARTH_MAC=<Name>`
 `tools/browser.py` enthält den Leistungstest: 2000 fremde Zustandsänderungen ergeben 0 Zeichnungen, eine eigene genau eine, 30-mal (Desktop 20-mal) öffnen und
 schließen lässt das DOM nicht wachsen. Diese drei Zeilen dürfen nie abgeschwächt werden, um einen Lauf grün zu bekommen.
 
-**Sichtprüfung vor jedem Deploy:** `python3 tools/browser.py home three alarm away week work energy more timers batteries battery system agent shop map parcels camera clip living office fan flow swing timer phase heat own layout` und `python3 tools/browser.py desk-home@1230x1300 desk-home@3072x1600 desk-docked desk-weather desk-week desk-camera desk-close desk-clip desk-asks desk-busy desk-phase desk-find desk-deeds desk-printer desk-fan`, Fotos in `test/out/` ansehen und mit dem Entwurf vergleichen.
+**Sichtprüfung vor jedem Deploy:** `python3 tools/browser.py home three alarm away week work energy more timers batteries battery system agent shop map parcels camera clip living office fan flow swing timer phase heat own layout parts`, `python3 tools/browser.py part-parts part-light part-popup part-popup_light` und `python3 tools/browser.py desk-home@1230x1300 desk-home@3072x1600 desk-docked desk-weather desk-week desk-camera desk-close desk-clip desk-asks desk-busy desk-phase desk-find desk-deeds desk-printer desk-fan`, Fotos in `test/out/` ansehen und mit dem Entwurf vergleichen.
 
 **Bilder der README:** Ändert sich das Aussehen, `python3 tools/browser.py demo` laufen lassen, jedes Bild in `docs/` ansehen und mit einchecken. Sie zeigen nur das
 erfundene Haus aus `demo/`, nie ein echtes.
@@ -40,6 +40,7 @@ Beleg: Die SHA-256 der Anhänge ist gleich der von `dist/`, der Workflow „Vali
 ## Nicht abgedeckt
 
 - Seitenleiste und Vollbild am Desktop: Die Tests bilden den Rahmen von Home Assistant nur nach. Nach einem Update des Frontends dort Menüknopf, Vollbild und eine Seite aus der Suche („>“) einmal anfassen.
+- Einzelne Karte (`hearth-part`): Kartenauswahl, Formular, Raster und das Pop-up über Kopfzeile und Seitenleiste gibt es nur im echten Home Assistant, ebenso ein Thema nur für eine Ansicht und ein Dialog von Home Assistant, der aus dem Pop-up aufgeht: schließen, dann „zurück“.
 - iPhone-App: Safe-Area, Zurück-Wischen und Tippgefühl sind am echten Gerät zu prüfen.
 - Ob ein echtes Gerät schaltet: Die Tests laufen gegen ein nachgebautes HA.
 - Safari zieht Regler anders als Chrome. `tools/browser.py <name>` legt `test/out/test.html` ab, damit lässt sich die Karte im iPhone-Simulator anfassen.

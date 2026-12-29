@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { config, make_hass } from "./fixture.ts";
 import type { Config } from "../src/base/ha.ts";
+import type { Block, Place } from "../src/base/layout.ts";
 import { NUMBERS, Shelf, board_of, is_ready, is_true, troubles } from "../src/base/layout.ts";
 import { places_of } from "../src/base/find.ts";
 
@@ -48,4 +49,26 @@ test("Nur Templates, die dieses Gerät braucht", () => { const a = "{{ a }}", b 
 test("Suche kennt eigene und umbenannte Seiten", () => {
   const c = make({ desk: true, pages: { map: { name: "Landkarte" }, robot: { name: "Mäher", blocks: [{ text: "steht" }] } } }), names = places_of(h, c).items.filter((i) => i.key.startsWith("page/")).map((i) => i.name);
   for (const x of ["Landkarte", "Mäher", "Geräte"]) assert.ok(names.includes(x), x); assert.ok(!names.includes("Wetter")); assert.ok(is_ready(make({ parcels: undefined }), "parcels", { parcels: { blocks: [] } }));
+});
+test("Jedes Teil an jedem Ort, die Größe gibt der Ort vor", () => {
+  const all = ["calendar", { page: "power", size: "tall" }, "house", "sky", "running", "room/bath", { page: "room/bath", size: "tall" }], show = (c: Config, p: Place) => board_of(c).places[p].map((i) => `${i.path} ${i.size}`).join();
+  assert.equal(show(make({ layout: { home: all } }), "home"), "calendar flat,power tall,house flat,sky flat,running flat,room/bath flat,room/bath tall"); assert.equal(show(make({ desk: true, layout: { main: ["cameras", { page: "room/bath", size: "flat" }] } }), "main"), "cameras tall,room/bath flat");
+  const c = make({ layout: { home: ["rooms", { blocks: [{ text: "Hallo" }, { txt: "?" }], when: "parcels" }, { size: "tall" }, { page: "rooms", size: "riesig" }], bar: ["power", "shop"] } }), b = board_of(c);
+  assert.deepEqual(b.places.home.map((i) => [i.path, i.when, i.blocks?.length]), [["rooms", undefined, undefined], ["blocks/1", "parcels", 1], ["rooms", undefined, undefined]]); assert.equal(paths(c, "bar"), "shop");
+  for (const x of ["layout.home[1].blocks[1]: txt", "layout.home.rooms: size", "layout.bar: power"]) assert.ok(b.wrong.includes(x), x + " fehlt in " + b.wrong);
+});
+test("Teile und Reihen als Bausteine", () => {
+  const c = make({ pages: { own: { blocks: [{ row: [{ part: "room/bath" }, { part: "room/fehlt" }, { text: "x" }] }, { part: "calendar", size: "tall" }, { part: "paket" }, { part: "page/shop" }, { row: "x" }, { row: [] }, { part: "calendar", size: 3 }] } } }), b = board_of(c);
+  assert.deepEqual(b.pages.own.blocks, [{ row: [{ part: "room/bath" }, { text: "x" }] }, { part: "calendar", size: "tall" }, { part: "page/shop" }, { part: "calendar" }]);
+  for (const x of ["pages.own.blocks[0].row[1].part: room/fehlt", "pages.own.blocks[2].part: paket", "pages.own.blocks[4]: row", "pages.own.blocks[5]: row", "pages.own.blocks[6]: size"]) assert.ok(b.wrong.includes(x), x + " fehlt in " + b.wrong);
+});
+test("im Kreis: Seiten werden gemeldet und dort nicht gezeigt", () => {
+  const part = (p: string) => ({ part: "page/" + p }), b = board_of(make({ pages: { a: { blocks: [{ text: "a" }, { row: [part("b")] }] }, b: { blocks: [part("a"), { text: "b" }] }, self: { blocks: [part("self"), { text: "s" }] }, twice: { blocks: [part("self"), part("self")] } } }));
+  assert.deepEqual([b.loops, b.wrong], [["a", "b", "self"], []]); assert.deepEqual(b.pages.a.blocks, [{ text: "a" }, { row: [] }]); assert.deepEqual(b.pages.b.blocks, [{ text: "b" }]);
+  const plain = board_of(make({ pages: { c: { blocks: [part("a")] }, a: { blocks: [part("b")] }, b: { blocks: [part("a")] } } })); assert.deepEqual(plain.loops, ["a", "b"], "c führt nur hin"); assert.deepEqual([plain.pages.a.blocks, plain.pages.b.blocks, plain.pages.c.blocks], [[], [], [part("a")]]); assert.equal(b.pages.twice.blocks!.length, 2, "zweimal dasselbe ist kein Kreis");
+  const walk = (list: Block[], left = 20): void => { assert.ok(left, "endet nicht"); for (const x of list) { if (x.row) walk(x.row, left - 1); if (x.part?.startsWith("page/")) walk(b.pages[x.part.slice(5)].blocks ?? [], left - 1); } }; for (const p of Object.values(b.pages)) walk(p.blocks ?? []);
+});
+test("Eigene Seiten behalten ihren Namen, wo es das Teil früher nicht gab; Leisten nehmen keine losen Bausteine", () => {
+  const own = { name: "Strom", blocks: [{ text: "x" }] }, c = make({ pages: { power: own, rooms: own }, layout: { home: ["power", "rooms"], bar: [{ blocks: [{ text: "x" }] }, "shop"], column: ["power"] } });
+  assert.equal(board_of(c).places.home.map((i) => i.path).join(), "page/power,rooms"); assert.equal(paths(c, "bar"), "shop"); assert.equal(board_of(c).wrong.length, 1); assert.equal(paths({ ...c, desk: true }, "column"), "power");
 });

@@ -5,6 +5,8 @@ import { shared } from "../base/style.ts";
 import { line, line_css } from "../blocks/line.ts";
 import { type Config, type Hass, lost } from "../base/ha.ts";
 import { type Block, type Line, PALETTE, is_shown, value_in } from "../base/layout.ts";
+import { split } from "../base/parts.ts";
+import { draw_part, draw_view, grid_css } from "../blocks/draw.ts";
 import { distance_text, no_parcels, parcel_lines, stops_text } from "../base/parcels.ts";
 import { Templates, answer_of, is_template } from "../base/template.ts";
 import { t } from "../base/text.ts";
@@ -16,8 +18,8 @@ interface Ready { at: number; block: Block; text?: string; note?: string; lines?
 
 /** Seite aus Bausteinen: Karte, Text, Liste, Geräte und Karten von Home Assistant. */
 export class HearthBlocks extends HearthElement {
-  static override properties = { blocks: { attribute: false }, config: { attribute: false } };
-  declare blocks: Block[]; declare config: Config; private drawn = "";
+  static override properties = { still: { attribute: false }, blocks: { attribute: false }, config: { attribute: false } };
+  /** ein Pop-up liegt darüber */ declare still?: boolean; declare blocks: Block[]; declare config: Config; private drawn = "";
   constructor() { super(); new Templates(this, () => this.blocks.flatMap((b) => [b.when, b.text, b.note, b.list, b.empty]).filter(is_template), () => { if (this.stale(this.hass)) this.requestUpdate(); }); }
   private stale(h: Hass) { return JSON.stringify(this.ready(h)) !== this.drawn; }
   protected override differs(_: Hass, next: Hass) { return this.stale(next); }
@@ -37,8 +39,9 @@ export class HearthBlocks extends HearthElement {
       return [{ at, block }];
     });
   }
-  static override styles = [shared, line_css, css`
+  static override styles = [shared, line_css, grid_css, css`
     :host { display: flex; flex-direction: column; gap: 8px; } :host > * { flex: none; } hearth-map[filter] { flex: 1 0 auto; }
+    .row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--h-gap, 8px); align-items: start; }
     .now { display: flex; align-items: baseline; gap: 10px; padding: 4px 6px; } .now b { font-weight: 400; font-size: var(--h-l); } .now span { color: var(--h-soft); font-size: var(--h-s); }
     .many { border-radius: var(--h-r-card); background: var(--h-card); } .many .line { background: none; padding-block: 12px 10px; } 
     ul { list-style: none; margin: 0 14px; padding: 10px 0 14px 20px; border-block-start: 1px solid var(--h-line); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 7px 24px; font-size: var(--h-s); line-height: 1.35; }
@@ -51,10 +54,14 @@ export class HearthBlocks extends HearthElement {
     if (b.text !== undefined) return html`<p class="now">${r.text ? html`<b>${r.text}</b>` : nothing}${r.note ? html`<span>${r.note}</span>` : nothing}</p>`;
     if (r.lines) return r.lines.length ? html`<div class="stack">${r.lines.map(entry)}</div>` : r.empty ? html`<p class="none">${r.empty}</p>` : nothing;
     if (b.devices) return html`<div class="stack">${b.devices.map((id) => html`<hearth-row data-hass .entity=${id} .config=${this.config}></hearth-row>`)}</div>`;
+    if (b.row) return html`<div class="row">${b.row.map((x) => html`<hearth-blocks data-hass .blocks=${one(x)} .config=${this.config} .still=${this.still}></hearth-blocks>`)}</div>`;
+    if (b.part) return split(b.part)[0] === "page" ? draw_view(this.config, b.part, this) : draw_part(this.hass, this.config, b.part, b.size ?? (this.config.desk ? "tall" : "flat"), { still: this.still });
     return html`<hearth-embed data-hass .config=${b.card}></hearth-embed>`;
   }
   protected override render() { const list = this.ready(this.hass); this.drawn = JSON.stringify(list); return html`${repeat(list, (r) => r.at, (r) => this.piece(r))}`; }
 }
+/** Derselbe Baustein ergibt dieselbe Liste, sonst zeichnete eine Reihe ihre Teile jedes Mal mit. */
+const single = new WeakMap<Block, Block[]>(), one = (b: Block) => { let l = single.get(b); if (!l) single.set(b, (l = [b])); return l; };
 const entry = (x: Line) => { const head = line({ icon: x.icon ?? "circle-small", color: x.color, note: x.note, value: x.value, unit: x.unit, name: [x.name].flat().map((n) => html`<span class="item">${n}</span>`) }); return x.items?.length ? html`<div class="many">${head}<ul role="list">${x.items.map(item)}</ul></div>` : head; };
 /** „2× Stifte“: Die Menge steht als kleines Schild hinter dem Namen, so bleiben die Namen bündig. */
 const item = (x: string) => { const [, n, name] = /^(\d+)×\s+(.+)$/.exec(x) ?? [, "", x]; return html`<li><span class="item">${name}</span>${n ? html`<i>${n}×</i>` : nothing}</li>`; };

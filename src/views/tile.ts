@@ -25,7 +25,7 @@ export class HearthTile extends HearthElement {
     .go small { font-size: var(--h-xs); color: var(--h-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-inline-end: calc(var(--n, 0) * 20px); font-variant-numeric: tabular-nums; }  /* nicht unter die Symbole rechts */
     .dot { font-style: normal; margin-inline: 2px; }  /* eng, sonst stößt die Zeile auf schmalen Telefonen an die Symbole */
     .damp { color: var(--h-warn); }
-    .phase { color: oklch(from var(--c) max(l, .77) c h); }  /* als Text muss es heller sein als das Symbol im Laufbalken */ .phase ha-icon { --mdc-icon-size: 14px; display: inline-block; vertical-align: -2px; margin-inline: 6px 3px; }
+    .phase { color: oklch(from var(--c) max(l, var(--h-bright, .77)) c h); }  /* als Text muss es heller sein als das Symbol im Laufbalken */ .phase ha-icon { --mdc-icon-size: 14px; display: inline-block; vertical-align: -2px; margin-inline: 6px 3px; }
     :host([plain]) { display: flex; } :host([plain]) .room { flex: 1; block-size: auto; min-block-size: 60px; background: none; border-radius: 0; cursor: ew-resize; } :host([plain]) .active { display: none; } :host([plain]) .go small { margin-inline-end: 0; } :host([plain]) .go { gap: 5px; block-size: auto; align-self: stretch; } :host([plain]) .go b { font-size: 1rem; } :host([plain]) .go small { font-size: var(--h-s); }
     .active { position: absolute; inset-inline-end: 8px; inset-block-end: 9px; inline-size: 37px; display: flex; flex-flow: row-reverse wrap-reverse; gap: 3px; pointer-events: none; }  /* zwei nebeneinander, von unten rechts aufgefüllt, so bleibt oben Platz für den Namen */
     .active.slim { inline-size: 17px; }  /* neben einer Phase untereinander, die braucht den Platz */

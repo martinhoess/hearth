@@ -44,7 +44,7 @@ export class HearthRing extends LitElement {
     .track, .value { fill: none; stroke-width: 20; stroke-linecap: round; pointer-events: none; }
     .track { stroke: var(--h-raised); } .value { stroke: color-mix(in srgb, var(--c) 45%, var(--h-raised)); } :host([on]) .value { stroke: var(--c); }
     .grip { fill: none; stroke: transparent; stroke-width: 48; pointer-events: stroke; touch-action: pan-y; cursor: pointer; } .grab { fill: transparent; touch-action: none; cursor: grab; }
-    .knob { fill: var(--h-soft); stroke: var(--h-sheet); stroke-width: 4; pointer-events: none; } :host([on]) .knob { fill: #fff; }
+    .knob { fill: var(--h-soft); stroke: var(--h-sheet); stroke-width: 4; pointer-events: none; } :host([on]) .knob { fill: var(--h-grip, #fff); }
     .now { fill: var(--h-ink); opacity: .85; pointer-events: none; }
     text { fill: var(--h-soft); font-size: 13px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
     input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; pointer-events: none; }

@@ -26,11 +26,19 @@ Die Einstellung `layout` SHALL je Ort eine geordnete Liste nehmen: `bar` (Leiste
 - **THEN** stehen sie in einer Zeile, gleich welche es sind; am Desktop gilt das nicht, wenn alle fünf aus `apps` kommen (Beleg: `tools/browser.py`, „fünf Kacheln in einer Zeile“)
 
 ### Requirement: Bausteine der Startseiten
-Startseiten SHALL außer Seiten auch Räume (`room/<Bereich>`) und feste Bausteine nehmen: `home` `calendar`, `here`, `cameras`, `rooms`; `column` `calendar`, `power`, `running`, `house`, `sky`; `main` `cameras`, `house`, `rooms`, `sky`. `rooms` SHALL alle Räume zeigen, die sonst nirgends auf der Startseite stehen. Eine Liste SHALL den Standard dieses Orts ganz ersetzen, ein Ort ohne Liste SHALL aussehen wie vor dieser Änderung. Jede Seite SHALL an jedem Ort stehen können.
+Startseiten SHALL außer Seiten auch Räume (`room/<Bereich>`), jedes Teil (`calendar`, `here`, `cameras`, `rooms`, `power`, `running`, `house`, `sky`) und eigene Bausteine (`blocks`) nehmen, am Telefon wie am Desktop. `size` SHALL zwischen `flat` und `tall` wählen, ohne Angabe gilt am Telefon `flat`, am Desktop `tall`. `rooms` SHALL alle Räume zeigen, die sonst nirgends auf der Startseite stehen. Eine Liste SHALL den Standard ihres Orts ganz ersetzen, jede Seite SHALL an jedem Ort stehen können.
 
 #### Scenario: Raum einzeln
 - **WHEN** `layout.home` einen Raum als `room/<Bereich>` vor `rooms` nennt
 - **THEN** steht seine Kachel vorn und nicht noch einmal bei den übrigen (Beleg: `tools/browser.py`, „Raum einzeln vorn“)
+
+#### Scenario: Teil vom Desktop am Telefon
+- **WHEN** `layout.home` `power` und `{ page: calendar, size: tall }` nennt
+- **THEN** stehen dort der Verlauf der Energie und die Termine der nächsten Tage, ohne abgeschnittenen Text (Beleg: `tools/browser.py`, „Telefon mit Teilen vom Desktop“)
+
+#### Scenario: Laufbalken am Telefon
+- **WHEN** `running` nicht in `layout.home` steht
+- **THEN** bleibt er fest über der Leiste, sonst steht er an der genannten Stelle (Beleg: `tools/browser.py`, „Laufbalken an eigener Stelle“)
 
 ### Requirement: Name und Symbol
 `pages` SHALL Name (`name`), kurzen Namen für die Leiste am Desktop (`short`) und Symbol (`icon`) jeder Seite überschreiben. Ein Eintrag in `layout` SHALL dieselben Angaben nur für seinen Ort nehmen.
@@ -74,7 +82,11 @@ Startseiten SHALL außer Seiten auch Räume (`room/<Bereich>`) und feste Baustei
 - **THEN** gilt es nur dort, unter „Mehr“ bleibt die Zahl der Seite (Beleg: `test/layout.test.ts`, „Angabe am Ort“)
 
 ### Requirement: Seiten aus Bausteinen
-Eine Seite mit `blocks` SHALL genau diese Bausteine untereinander zeigen: `map` (Geräte auf der Karte, mit `filter` ein Knopf je Gerät), `text` mit `note`, `list` (Zeilen aus einem Template), `devices` und `card` (eine Karte von Home Assistant). Jeder Baustein SHALL ein `when` nehmen. Eine solche Seite SHALL sich wie jede andere öffnen, verlinken und suchen lassen. `map` und `parcels` in der Einstellung SHALL ohne weitere Angabe die Seiten „Karte“ und „Pakete“ wie bisher ergeben.
+Eine Seite mit `blocks` SHALL genau diese Bausteine untereinander zeigen: `map` (Geräte auf der Karte, mit `filter` ein Knopf je Gerät), `text` mit `note`, `list` (Zeilen aus einem Template), `devices`, `card` (eine Karte von Home Assistant), `part` (ein Teil oder der Inhalt einer anderen Seite) und `row` (Bausteine nebeneinander). Jeder Baustein SHALL ein `when` nehmen. Eine solche Seite SHALL sich wie jede andere öffnen, verlinken und suchen lassen.
+
+#### Scenario: Karte und Pakete
+- **WHEN** `map` oder `parcels` in der Einstellung stehen und `pages` nichts dazu nennt
+- **THEN** ergeben sie die Seiten „Karte“ und „Pakete“ wie bisher (Beleg: `tools/browser.py`, „Pakete:“)
 
 #### Scenario: Neue Seite
 - **WHEN** `pages` eine unbekannte Seite mit Bausteinen enthält und `bar` sie nennt

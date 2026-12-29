@@ -228,15 +228,22 @@ A list replaces the usual one of its place, so a page added by a later version d
 separate cards and each ignores the places of the other.
 
 The pages are `energy`, `shop`, `agent`, `map`, `parcels`, `printer`, `weather`, `week`, `timers`, `batteries`, `system` and `more`. Every page can go to every place. On a home
-page it becomes a row with its icon, name and number. Home pages also take single rooms as `room/<area>`, and these parts:
+page it becomes a row with its icon, name and number. Home pages, phone and desktop alike, also take these parts:
 
-| Place | Parts |
-|---|---|
-| `home` | `calendar`, `here`, `cameras`, `rooms` |
-| `column` | `calendar`, `power`, `running`, `house`, `sky` (the forecast) |
-| `main` | `cameras`, `house`, `rooms`, `sky` |
+| Part | Shows | `size: tall` |
+|---|---|---|
+| `calendar` | today and tomorrow | the next days with something on |
+| `here` | the room you are in | |
+| `cameras` | all cameras, two in a row, as high as there is room | the same with 16:9 pictures |
+| `rooms` | all rooms that do not stand somewhere else on the page | with buttons |
+| `room/<area>` | one room | with buttons |
+| `house` | the card for the whole house from `home` | |
+| `power` | power now and the curve of the day | |
+| `running` | what is running, its place stays reserved. On the phone it is fixed above the bar unless `home` names it | three below each other |
+| `sky` | the forecast | |
 
-`rooms` are all rooms that do not stand somewhere else on the page. On the desktop, cards with buttons come before flat ones, and the forecast sits to the right of the flat ones.
+Parts are flat on the phone and tall on the desktop. `{ page: calendar, size: tall }` chooses. An entry with `blocks` puts [blocks](#your-own-pages) right on the home page.
+On the desktop, cards with buttons come before flat ones, and the forecast sits to the right of the flat ones.
 
 | Key of a page | Meaning |
 |---|---|
@@ -250,7 +257,7 @@ page it becomes a row with its icon, name and number. Home pages also take singl
 `when`, `count`, `alert` and `color` take [templates](https://www.home-assistant.io/docs/configuration/templating/). Home Assistant evaluates them and reports only new results. Try them
 in its developer tools first. Instead of a template, the first three take a number hearth knows: `shopping`, `parcels`, `offline`, `weak_batteries`, `empty_batteries`, `problems`.
 
-The same keys work for one place only: `bar: [{ page: batteries, count: empty_batteries }, more]`. Parts and rooms on a home page take `when` this way. Only `blocks` belong under `pages`.
+The same keys work for one place only: `bar: [{ page: batteries, count: empty_batteries }, more]`. Parts and rooms on a home page take `when` this way. The `blocks` of a page belong under `pages`.
 
 What hearth does not know, a typo for example, is reported at the top of the home page. The rest keeps working.
 
@@ -283,9 +290,27 @@ layout:
 | `list` | a template that returns a list. An entry is a text, or has `name` (several names stand below each other), `note`, `items` (a list set off below, a leading `2×` becomes a tag), `icon`, `color`, `value` and `unit`. `empty` is shown when there is none |
 | `devices` | rows with a switch, as on the More page |
 | `card` | any card of Home Assistant |
+| `part` | a part from the table above, with `size`, or `page/<name>` for the content of another page |
+| `row` | a list of blocks next to each other, `row: [{ part: room/office }, { part: room/garden }]` |
 
 The pages `map` and `parcels` are made of the same blocks. Give them `blocks` of your own to change what they show. With the key `parcels` set, `text: parcels`,
 `note: parcels` and `list: parcels` give the stops, the distance and the parcels as hearth writes them.
+
+### Single cards
+
+`custom:hearth-part` puts one part into any dashboard, next to other cards. It is in the card picker, has a form, and tells the grid of Home Assistant its size.
+
+```yaml
+type: custom:hearth-part
+part: room                    # a part from the table above, or page/<name>
+area: office                  # for part: room
+size: tall
+from: dashboard-home          # take rooms, devices and everything else from the hearth card there
+```
+
+A tap opens the same sheet as on the page, on top of the whole dashboard. The card follows the theme, light or dark, `look: hearth` keeps the colors of the page.
+All other keys on this page work here too and win over `from`. Without `from`, a room needs nothing but its area, other parts need their own key, `calendars` for example. What is
+missing is named in the card. After a change to the dashboard in `from`, reload the browser once. One view speaks one language: with different `language` keys the last card wins.
 
 ### Pages
 
@@ -329,7 +354,7 @@ This is the house from the screenshots. You can tap, swipe and dim everything in
 
 | Folder | Content |
 |---|---|
-| `src/base` | colors and sizes, access to Home Assistant, translations, the base class that decides when to render |
+| `src/base` | the list of all parts and pages (`parts.ts`), colors and sizes, access to Home Assistant, translations, the base class that decides when to render |
 | `src/blocks` | row, button, slider, picker, chart, input, wrapper for other cards |
 | `src/views` | the parts of the home page and the pages in the sheet |
 | `demo` | the made-up house |
@@ -337,12 +362,13 @@ This is the house from the screenshots. You can tap, swipe and dim everything in
 
 ```bash
 npm run check && npm test          # types and pure functions
-python3 tools/browser.py           # about 700 checks of taps, swipes and rendering in headless Chrome, phone and desktop
+python3 tools/browser.py           # about 800 checks of taps, swipes and rendering in headless Chrome, phone, desktop and single cards
 python3 tools/browser.py demo      # renders the pictures in docs/ (needs Pillow)
 ```
 
 Every card lists the entities it shows in `watched()` and renders only when one of them changes. A closed sheet is not in the
 DOM, and history is loaded when a page opens. To add a language, start with `src/base/text.ts`.
+A new part is one element and one entry in `src/base/parts.ts`. Both pages, blocks and `hearth-part` pick it up from there.
 
 ## Credits
 

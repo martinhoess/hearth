@@ -8,6 +8,7 @@ export interface Entity { entity_id: string; device_id?: string | null; area_id?
 export interface Area { area_id: string; name: string; icon?: string | null; temperature_entity_id?: string | null; humidity_entity_id?: string | null }
 export interface Hass {
   /** Sprache der Oberfläche, aus dem Profil */ language?: string; locale?: { time_format?: string; number_format?: string }; /** Tastenkürzel, aus dem Profil */ enableShortcuts?: boolean;
+  /** aus dem Thema, `false` heißt hell */ themes?: { darkMode?: boolean };
   user?: { is_admin?: boolean }; services?: Record<string, Record<string, unknown>>; panels?: Record<string, { url_path: string; title?: string | null; icon?: string | null; require_admin?: boolean; show_in_sidebar?: boolean }>;
   formatEntityState?(state: State): string; localize?(key: string): string;
   states: Record<string, State>; entities: Record<string, Entity>; devices: Record<string, { area_id?: string | null; labels?: string[]; name?: string | null; name_by_user?: string | null; via_device_id?: string | null }>; areas: Record<string, Area>;
@@ -116,9 +117,11 @@ export interface Timer { off: string; on?: string; /** übliche Laufzeit in Minu
 /** Von run_timer selbst: welche Entität welche Fühler hat. An einem Gerät mit zwei Schaltern ließe sich das sonst nur raten. */
 let runs: Record<string, Record<string, string>> = {}, taken = new Set<string>();
 /** Fragt nach. `true`, wenn sich etwas geändert hat. Ohne Antwort bleibt, was bekannt ist, und sonst gilt, was am selben Gerät hängt. */
+/** Zählt neue Antworten. Mehrere Karten teilen sich eine, neu zeichnen muss jede. */
+export let timers_known = 0;
 export async function load_timers(h: Hass): Promise<boolean> {
   const got = await h.callWS<typeof runs>({ type: "run_timer/list" }).catch(() => undefined); if (!got || JSON.stringify(got) === JSON.stringify(runs)) return false;
-  runs = got; taken = new Set(Object.values(got).flatMap((x) => Object.values(x))); return true;
+  runs = got; timers_known++; taken = new Set(Object.values(got).flatMap((x) => Object.values(x))); return true;
 }
 /** Kennt run_timer schon alle seine Fühler? Kurz nach einem Neustart von HA noch nicht. */
 export const timers_ready = (h: Hass) => Object.values(h.entities).every((e) => e.platform !== "run_timer" || taken.has(e.entity_id));
