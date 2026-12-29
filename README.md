@@ -280,7 +280,7 @@ layout:
 |---|---|
 | `map` | devices on the map of Home Assistant, left out while none has a position. `filter: true` fills the page and adds a button per device. `hours` is the length of the trail |
 | `text`, `note` | a large line, and something quieter next to it |
-| `list` | a template that returns a list. An entry is a text, or has `name` (several names stand below each other), `note`, `icon`, `color`, `value` and `unit`. `empty` is shown when there is none |
+| `list` | a template that returns a list. An entry is a text, or has `name` (several names stand below each other), `note`, `items` (a list set off below, a leading `2×` becomes a tag), `icon`, `color`, `value` and `unit`. `empty` is shown when there is none |
 | `devices` | rows with a switch, as on the More page |
 | `card` | any card of Home Assistant |
 
@@ -298,7 +298,7 @@ energy:                       # top consumers come from the energy dashboard of 
   sums: [{ name: Usage, icon: home-lightning-bolt, color: bad, day: sensor.use_day, month: sensor.use_month, year: sensor.use_year }]     # "tomorrow" takes a forecast
   solar: { name: Balcony, entity: sensor.balcony_power }     # a second system with its own curve, always 0 at night
 parcels:                      # page with what arrives today, from a sensor that lists it
-  list: sensor.parcels_today  # attribute `parcels`: carrier, contents, status, planned_from, planned_to, stops
+  list: sensor.parcels_today  # attribute `parcels`: carrier, contents (articles separated by "; "), barcodes, status, planned_from, planned_to, stops
   driver: device_tracker.parcel_driver  # optional, shown on a map, with `distance_km`
 map:                          # the map card of Home Assistant with a 24 hour trail
   - { entity: device_tracker.phone, name: Phone, icon: cellphone, color: cool }

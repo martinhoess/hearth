@@ -12,8 +12,8 @@ export interface Block { when?: string;
   /** eine große Zeile, `note` steht leiser daneben */ text?: string; note?: string;
   /** Zeilen aus einem Template, das eine Liste ergibt. `empty` steht da, wenn sie leer ist */ list?: string; empty?: string;
   devices?: string[]; /** Karte von Home Assistant */ card?: object }
-/** Eine Zeile aus `list`. Bei mehreren Namen steht jeder in einer eigenen Zeile. */
-export interface Line { name: string | string[]; note?: string; icon?: string; color?: string; value?: string | number; unit?: string }
+/** Eine Zeile aus `list`. Bei mehreren Namen steht jeder in einer eigenen Zeile. `items`: was dazugehört, steht abgesetzt darunter. */
+export interface Line { name: string | string[]; note?: string; items?: string[]; icon?: string; color?: string; value?: string | number; unit?: string }
 /** `when`, `count`, `alert`: Template oder eine Zahl aus `NUMBERS`. `color`: Farbe des Symbols, ein Name aus der Palette, ein Template oder „grid“ (rot bei Netzbezug, grün bei Einspeisung). `short`: Name in der Leiste. */
 export interface Page { name?: string; short?: string; icon?: string; when?: string; count?: string; alert?: string; color?: string; blocks?: Block[] }
 export type Entry = string | ({ page: string } & Page);
@@ -30,7 +30,7 @@ export const PALETTE = ["light", "heat", "cool", "good", "bad", "warn", "plum", 
 
 /** Zahlen, die hearth selbst kennt. Sie hängen an Labels und Geräten und wären als Template lang. */
 export const NUMBERS: Record<string, (h: Hass, c: Config) => number> = {
-  shopping: (h, c) => +(h.states[c.shopping ?? ""]?.state ?? 0) || 0, parcels: (h, c) => parcels_of(h, c.parcels).length, offline: (h, c) => offline_devices(h, c).length, problems: problem_count,
+  shopping: (h, c) => +(h.states[c.shopping ?? ""]?.state ?? 0) || 0, /** Pakete, auch wenn mehrere mit einem Wagen kommen */ parcels: (h, c) => parcels_of(h, c.parcels).reduce((n, p) => n + (p.barcodes?.length || 1), 0), offline: (h, c) => offline_devices(h, c).length, problems: problem_count,
   weak_batteries: (h, c) => batteries_of(h, c).filter((b) => b.level < c.battery_levels.weak).length, empty_batteries: (h, c) => batteries_of(h, c).filter((b) => b.level < c.battery_levels.empty).length,
 };
 

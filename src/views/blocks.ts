@@ -40,21 +40,27 @@ export class HearthBlocks extends HearthElement {
   static override styles = [shared, line_css, css`
     :host { display: flex; flex-direction: column; gap: 8px; } :host > * { flex: none; } hearth-map[filter] { flex: 1 0 auto; }
     .now { display: flex; align-items: baseline; gap: 10px; padding: 4px 6px; } .now b { font-weight: 400; font-size: var(--h-l); } .now span { color: var(--h-soft); font-size: var(--h-s); }
+    .many { border-radius: var(--h-r-card); background: var(--h-card); } .many .line { background: none; padding-block: 12px 10px; } 
+    ul { list-style: none; margin: 0 14px; padding: 10px 0 14px 34px; border-block-start: 1px solid var(--h-line); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 7px 24px; font-size: var(--h-s); line-height: 1.35; }
+    li { display: flex; align-items: center; gap: 8px; } li i { flex: none; padding: 1px 7px; border-radius: 9px; background: var(--h-high); font-style: normal; font-size: var(--h-xs); font-variant-numeric: tabular-nums; }
     .line { padding-block: 10px; } .line > span { overflow: hidden; } .item { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   `];
   private piece(r: Ready) {
     const b = r.block; if (r.error !== undefined) return html`<p class="none">${r.error ? t("Fehler im Template: {}", r.error) : t("Das Template ergibt keine Liste.")}</p>`;
     if (b.map) return html`<hearth-map data-hass .trackers=${b.map} .hours=${b.hours} ?filter=${b.filter}></hearth-map>`;
     if (b.text !== undefined) return html`<p class="now">${r.text ? html`<b>${r.text}</b>` : nothing}${r.note ? html`<span>${r.note}</span>` : nothing}</p>`;
-    if (r.lines) return r.lines.length ? html`<div class="stack">${r.lines.map((x) => line({ icon: x.icon ?? "circle-small", color: x.color, note: x.note, value: x.value, unit: x.unit, name: [x.name].flat().map((n) => html`<span class="item">${n}</span>`) }))}</div>` : r.empty ? html`<p class="none">${r.empty}</p>` : nothing;
+    if (r.lines) return r.lines.length ? html`<div class="stack">${r.lines.map(entry)}</div>` : r.empty ? html`<p class="none">${r.empty}</p>` : nothing;
     if (b.devices) return html`<div class="stack">${b.devices.map((id) => html`<hearth-row data-hass .entity=${id} .config=${this.config}></hearth-row>`)}</div>`;
     return html`<hearth-embed data-hass .config=${b.card}></hearth-embed>`;
   }
   protected override render() { const list = this.ready(this.hass); this.drawn = JSON.stringify(list); return html`${repeat(list, (r) => r.at, (r) => this.piece(r))}`; }
 }
+const entry = (x: Line) => { const head = line({ icon: x.icon ?? "circle-small", color: x.color, note: x.note, value: x.value, unit: x.unit, name: [x.name].flat().map((n) => html`<span class="item">${n}</span>`) }); return x.items?.length ? html`<div class="many">${head}<ul role="list">${x.items.map(item)}</ul></div>` : head; };
+/** „2× Stifte“: Die Menge steht als kleines Schild hinter dem Namen, so bleiben die Namen bündig. */
+const item = (x: string) => { const [, n, name] = /^(\d+)×\s+(.+)$/.exec(x) ?? [, "", x]; return html`<li><span class="item">${name}</span>${n ? html`<i>${n}×</i>` : nothing}</li>`; };
 /** Home Assistant macht aus einer Liste im Template eine echte, aus `to_json` mit `null` darin aber nur Text. */
 function lines_of(x: unknown): Line[] | undefined {
   if (typeof x === "string") try { x = x.trim() ? JSON.parse(x) : []; } catch { return undefined; }
-  return Array.isArray(x) ? x.map((l) => (l && typeof l === "object" ? { ...l, name: l.name ?? "", icon: l.icon ? String(l.icon) : undefined, color: PALETTE.includes(l.color) ? l.color : undefined, note: l.note ?? undefined, value: l.value ?? undefined } : { name: String(l) })) : undefined;
+  return Array.isArray(x) ? x.map((l) => (l && typeof l === "object" ? { ...l, name: l.name ?? "", icon: l.icon ? String(l.icon) : undefined, color: PALETTE.includes(l.color) ? l.color : undefined, note: l.note ?? undefined, items: Array.isArray(l.items) ? l.items.filter((i: unknown) => i !== null && i !== undefined && String(i).trim()).map(String) : undefined, value: l.value ?? undefined } : { name: String(l) })) : undefined;
 }
 customElements.define("hearth-blocks", HearthBlocks);
