@@ -18,6 +18,7 @@ import "./views/more.ts";
 import "./views/agent.ts";
 import "./views/list.ts";
 import "./views/map.ts";
+import "./views/parcels.ts";
 import "./views/timers.ts";
 import "./views/cameras.ts";
 import "./views/weather.ts";

@@ -170,6 +170,7 @@ export class HearthPage extends HearthElement {
       case "week": return html`<hearth-week data-hass .config=${c}></hearth-week>`;
       case "energy": return html`<hearth-energy data-hass .config=${c}></hearth-energy>`;
       case "map": return c.map ? html`<hearth-map data-hass .config=${c}></hearth-map>` : html`<p>${t("Für die Karte fehlt „map“ in der Einstellung.")}</p>`;
+      case "parcels": return c.parcels ? html`<hearth-parcels data-hass .config=${c}></hearth-parcels>` : html`<p>${t("Für Pakete fehlt „parcels“ in der Einstellung der Karte.")}</p>`;
       case "shop": return c.shopping ? html`<hearth-list data-hass .entity=${c.shopping}></hearth-list>` : html`<p>${t("Für den Einkauf fehlt „shopping“ in der Einstellung der Karte.")}</p>`;
       case "timers": return c.timers.length ? html`<hearth-timers data-hass .lists=${c.timers}></hearth-timers>` : html`<p>${t("Für Timer fehlt „timers“ in der Einstellung der Karte.")}</p>`;
       case "agent": return html`<hearth-agent data-hass .config=${c}></hearth-agent>`;

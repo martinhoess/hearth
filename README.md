@@ -217,6 +217,9 @@ energy:                       # top consumers come from the energy dashboard of 
   chart: [sensor.house_power, sensor.solar_power]     # usage, then production
   sums: [{ name: Usage, icon: home-lightning-bolt, color: bad, day: sensor.use_day, month: sensor.use_month, year: sensor.use_year }]     # "tomorrow" takes a forecast
   solar: { name: Balcony, entity: sensor.balcony_power }     # a second system with its own curve, always 0 at night
+parcels:                      # page with what arrives today, from a sensor that lists it
+  list: sensor.parcels_today  # attribute `parcels`: carrier, contents, status, planned_from, planned_to, stops
+  driver: device_tracker.parcel_driver  # optional, shown on a map, with `distance_km`
 map:                          # the map card of Home Assistant with a 24 hour trail
   - { entity: device_tracker.phone, name: Phone, icon: cellphone, color: cool }
   - { entity: device_tracker.bike, name: Bike, icon: bike, color: good, off: true }     # hidden at first
