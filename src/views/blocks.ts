@@ -41,8 +41,8 @@ export class HearthBlocks extends HearthElement {
     :host { display: flex; flex-direction: column; gap: 8px; } :host > * { flex: none; } hearth-map[filter] { flex: 1 0 auto; }
     .now { display: flex; align-items: baseline; gap: 10px; padding: 4px 6px; } .now b { font-weight: 400; font-size: var(--h-l); } .now span { color: var(--h-soft); font-size: var(--h-s); }
     .many { border-radius: var(--h-r-card); background: var(--h-card); } .many .line { background: none; padding-block: 12px 10px; } 
-    ul { list-style: none; margin: 0 14px; padding: 10px 0 14px 34px; border-block-start: 1px solid var(--h-line); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 7px 24px; font-size: var(--h-s); line-height: 1.35; }
-    li { display: flex; align-items: center; gap: 8px; } li i { flex: none; padding: 1px 7px; border-radius: 9px; background: var(--h-high); font-style: normal; font-size: var(--h-xs); font-variant-numeric: tabular-nums; }
+    ul { list-style: none; margin: 0 14px; padding: 10px 0 14px 20px; border-block-start: 1px solid var(--h-line); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 7px 24px; font-size: var(--h-s); line-height: 1.35; }
+    li { display: flex; align-items: center; gap: 8px; } li::before { content: ""; flex: none; inline-size: 5px; block-size: 5px; margin-inline-end: 1px; border-radius: 50%; background: var(--h-soft); }  /* 14 px bis zum Text, der steht so unter dem Namen darüber */ li i { flex: none; padding: 1px 7px; border-radius: 9px; background: var(--h-high); font-style: normal; font-size: var(--h-xs); font-variant-numeric: tabular-nums; }
     .line { padding-block: 10px; } .line > span { overflow: hidden; } .item { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   `];
   private piece(r: Ready) {
