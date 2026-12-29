@@ -1,6 +1,6 @@
 /** Regeln der Startseite. Rein und ohne DOM. */
 import { digits_of } from "./text.ts";
-import { type Hass, type Option, type Running, type State, ends_of, is_on, lost } from "./ha.ts";
+import { LIMITS, type Hass, type Option, type Running, type State, ends_of, is_on, lost } from "./ha.ts";
 
 const MINUTES: Record<string, number> = { h: 60, min: 1, minutes: 1, s: 1 / 60 };
 const minutes_left = (s?: State) => (lost(s) ? NaN : +s!.state * (MINUTES[s!.attributes.unit_of_measurement] ?? NaN));
@@ -60,7 +60,7 @@ export const key_shown = (h: Hass, id: string, o?: Option, now?: Date) => !!h.st
 
 export type Flow = "bad" | "good" | "soft";
 /** Bezug rot, Einspeisung grün. Nahe null bleibt die Farbe stehen, dort pendelt ein geregelter Speicher ständig. */
-export const flow_of = (s: State | undefined, before: Flow): Flow => (lost(s) || isNaN(+s!.state) ? "soft" : +s!.state > 20 ? "bad" : +s!.state < -20 ? "good" : before);
+export const flow_of = (s: State | undefined, before: Flow, near = LIMITS.grid): Flow => (lost(s) || isNaN(+s!.state) ? "soft" : +s!.state > near ? "bad" : +s!.state < -near ? "good" : before);
 
 export const watts = (v?: number) => (v === undefined ? "–" : digits_of(Math.round(v)) + " W");
 /** Drei Stellen reichen: „0,01“, „8,8“, „377“, „5.218“. */

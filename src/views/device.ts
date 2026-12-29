@@ -154,8 +154,8 @@ export class HearthDevice extends HearthElement {
   /** Raum und Leistung, klein: Eingestellt wird hier nichts. */
   private values() {
     const s = this.hass.states, a = this.area, temp = s[a?.temperature_entity_id ?? ""], damp = s[a?.humidity_entity_id ?? ""], w = s[this.power ?? ""], room = this.config.rooms.find((r) => r.area === a?.area_id), list: { icon: string; name: string; text: string; tone?: string }[] = [];
-    if (!lost(temp)) list.push({ icon: "thermometer", name: t("Raum"), text: degrees(temp), tone: temperature_color(temp) });
-    if (!lost(damp)) list.push({ icon: "water-percent", name: t("Feuchte"), text: percent(damp), tone: room && is_damp(room, damp) ? "warn" : undefined });
+    if (!lost(temp)) list.push({ icon: "thermometer", name: t("Raum"), text: degrees(temp), tone: temperature_color(temp, this.config) });
+    if (!lost(damp)) list.push({ icon: "water-percent", name: t("Feuchte"), text: percent(damp), tone: room && is_damp(room, damp, this.config) ? "warn" : undefined });
     if (value_of(w) !== undefined) list.push({ icon: "lightning-bolt", name: t("Leistung"), text: watts(value_of(w)) });
     return list;
   }

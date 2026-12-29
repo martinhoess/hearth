@@ -76,3 +76,25 @@ Die Texte der Karte SHALL bei deutscher Sprache im Profil von Home Assistant deu
 #### Scenario: Uhrzeit
 - **WHEN** das Profil 24 Stunden verlangt, die Sprache aber Englisch ist
 - **THEN** steht „21:05“ statt „9:05 PM“ (Beleg: `test/text.test.ts`, „Sprache, Zahlen und Uhrzeit“)
+
+### Requirement: Farben aus dem Theme
+Jede benannte Farbe und beide Eckenradien SHALL zuerst aus `hearth-…` im Theme von Home Assistant kommen, sonst gilt der Wert aus dem Code. Ein Theme, das nur für eine Ansicht gilt, SHALL auch im Pop-up einzelner Karten gelten.
+
+#### Scenario: Eigene Farbe
+- **WHEN** das Theme `hearth-card` und `hearth-heat` nennt
+- **THEN** ändern sich Kacheln und warme Temperaturen, ohne Theme sieht alles aus wie vorher (Beleg: `tools/browser.py`, „Theme und Grenzwerte“)
+
+#### Scenario: Theme nur für eine Ansicht
+- **WHEN** eine einzelne Karte in einer solchen Ansicht angetippt wird
+- **THEN** hat das Pop-up dieselben Farben (Beleg: `tools/browser.py`, „Theme nur für die Ansicht“)
+
+### Requirement: Grenzwerte
+`limits` SHALL ändern, ab wann Temperatur (`cold`, `warm`), Feuchte (`damp`) und der Blitz in der Leiste (`grid`) farbig werden, wie viele Termine je Tag auf der Startseite stehen (`events`) und welche Verbraucher die Energieseite nennt (`consumers`, `consumer_watts`). Unbekanntes und Unbrauchbares SHALL gemeldet werden, dann gilt der Standard.
+
+#### Scenario: Tippfehler
+- **WHEN** `limits` einen unbekannten Namen oder Text statt einer Zahl enthält
+- **THEN** steht das auf der Startseite, die übrigen Werte gelten (Beleg: `test/layout.test.ts`, „Grenzwerte“)
+
+#### Scenario: Weniger Termine
+- **WHEN** `limits` `events: 1` nennt
+- **THEN** steht je Tag ein Termin da und die Zahl der übrigen (Beleg: `tools/browser.py`, „Termine je Tag“)

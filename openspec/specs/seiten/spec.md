@@ -7,7 +7,7 @@ Die Pop-up-Seiten hinter der Leiste und „Mehr“: Energie, Einkauf, Timer, Kar
 ## Requirements
 
 ### Requirement: Energie
-Die Energieseite SHALL Netz, eingestellte Werte, die größten Verbraucher ab 50 W und Summen für heute, morgen, Monat und Jahr zeigen, ohne Beträge.
+Die Energieseite SHALL Netz, eingestellte Werte, die größten Verbraucher (sechs ab 50 W, änderbar mit `limits`) und Summen für heute, morgen, Monat und Jahr zeigen, ohne Beträge.
 
 #### Scenario: Einspeisung
 - **WHEN** der Netzwert negativ ist

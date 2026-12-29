@@ -43,7 +43,7 @@ test("Monate, auch über Neujahr", () => {
   assert.deepEqual([at(10, 1), at(12), at(1), at(3, 31), at(4, 1), at(7), at(9, 30)].map((d) => in_season(winter, d)), [true, true, true, true, false, false, false]); assert.deepEqual([at(4), at(5), at(8), at(9)].map((d) => in_season([5, 8], d)), [false, true, true, false]); assert.equal(in_season(undefined, at(7)), true);
 });
 test("Blitz: rot, grün, nahe null bleibt die Farbe", () => {
-  assert.equal(flow_of(s("592"), "soft"), "bad"); assert.equal(flow_of(s("-330"), "bad"), "good"); assert.equal(flow_of(s("5"), "good"), "good"); assert.equal(flow_of(s("-5"), "bad"), "bad"); assert.equal(flow_of(s("unavailable"), "bad"), "soft"); assert.equal(flow_of(undefined, "bad"), "soft");
+  assert.equal(flow_of(s("592"), "soft"), "bad"); assert.equal(flow_of(s("592"), "soft", 600), "soft"); assert.equal(flow_of(s("0.3"), "soft", 0), "bad"); assert.equal(flow_of(s("-330"), "bad"), "good"); assert.equal(flow_of(s("5"), "good"), "good"); assert.equal(flow_of(s("-5"), "bad"), "bad"); assert.equal(flow_of(s("unavailable"), "bad"), "soft"); assert.equal(flow_of(undefined, "bad"), "soft");
 });
 const cal = config.calendars[0], day = new Date(2026, 0, 12), all = (summary: string, a: string, b: string) => to_entry({ summary, start: { date: a }, end: { date: b } }, cal);
 test("Termine je Tag: Ende gehört nicht dazu, Mehrtägiges steht an jedem Tag", () => {

@@ -4,10 +4,9 @@ import { shared } from "../base/style.ts";
 import { short_day, t } from "../base/text.ts";
 import { icon } from "../base/icon.ts";
 import { line, line_css } from "../blocks/line.ts";
-import { type Config, clock } from "../base/ha.ts";
+import { type Config, clock, limit } from "../base/ha.ts";
 import { type Entry, by_day, day_name, day_start, load_week, ranked_day } from "../base/calendar.ts";
 
-const MOST = 2;
 /** Lädt die Termine und hält sie frisch. `null` heißt: kein Kalender antwortet. */
 abstract class Dates extends HearthElement {
   static override properties = { config: { attribute: false }, list: { state: true }, days: { type: Number } };
@@ -18,7 +17,7 @@ abstract class Dates extends HearthElement {
 const label = (e: Entry, day: Date) => { const text = html`${e.all_day || e.start < day ? nothing : html`<time>${clock(e.start)}</time> `}${e.title}`; return e.done ? html`<span style="color:var(--h-soft)">${text}</span>` : text; };
 const color = (e: Entry) => (e.done ? "soft" : e.calendar.color ?? "plum"), sign = (e: Entry) => (e.done ? "check-circle" : e.calendar.icon);
 
-/** Termine flach: eine Zeile für heute, eine für morgen, höchstens zwei je Tag. */
+/** Termine flach: eine Zeile für heute, eine für morgen, ohne Angabe höchstens zwei je Tag. */
 export class HearthAgenda extends Dates {
   static override styles = [shared, css`
     button { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-content: center; gap: 2px 12px; block-size: var(--h-row); inline-size: 100%; padding-inline: 14px; border-radius: var(--h-r-card); background: var(--h-card); text-align: start; }
@@ -31,10 +30,10 @@ export class HearthAgenda extends Dates {
     small { flex: none; font-size: var(--h-xs); } small, .none { color: var(--h-soft); }
   `];
   protected override render() {
-    const now = new Date(), row = (plus: number) => {
+    const now = new Date(), most = limit(this.config, "events", 2), row = (plus: number) => {
       const day = day_start(now, plus), all = ranked_day(this.list ?? [], day, now);
       return html`<span class="day"><b>${plus ? t("Morgen") : t("Heute")}</b><span><span class="list">${this.list === undefined ? nothing : this.list === null ? html`<span class="none">${t("nicht erreichbar")}</span>`
-        : all.length ? all.slice(0, MOST).map((e) => html`<span style="--c:var(--h-${color(e)})">${icon(sign(e))}<i>${label(e, day)}</i></span>`) : html`<span class="none">${t("frei")}</span>`}</span>${all.length > MOST ? html`<small>+${all.length - MOST}</small>` : nothing}</span></span>`; };
+        : all.length ? all.slice(0, most).map((e) => html`<span style="--c:var(--h-${color(e)})">${icon(sign(e))}<i>${label(e, day)}</i></span>`) : html`<span class="none">${t("frei")}</span>`}</span>${all.length > most ? html`<small>+${all.length - most}</small>` : nothing}</span></span>`; };
     return html`<button type="button" aria-label=${t("Alle Termine")} @click=${() => this.open("page/week")}>${row(0)}${row(1)}</button>`;
   }
 }
@@ -59,7 +58,7 @@ export class HearthDays extends Dates {
     ha-icon { --mdc-icon-size: 18px; color: var(--c); } small { margin-inline-start: -5px; color: var(--h-soft); font-size: inherit; white-space: nowrap; } .more { margin-inline-start: auto; font-size: var(--h-xs); } .none { color: var(--h-soft); }
   `];
   protected override render() {
-    const now = new Date(), list = this.list, days = list ? by_day(this.full ? list : list.filter((e) => e.calendar.home !== false), this.full ? Infinity : 4, now, this.full ? Infinity : 4, list) : [];
+    const now = new Date(), list = this.list, days = list ? by_day(this.full ? list : list.filter((e) => e.calendar.home !== false), this.full ? Infinity : 4, now, this.full ? Infinity : limit(this.config, "events", 4), list) : [];
     const inside = list === undefined ? html`<span class="none">${t("Termine werden geladen …")}</span>` : list === null ? html`<span class="none">${t("Kein Kalender antwortet.")}</span>`
       : days.map(({ day, entries, more }, n) => html`<span class="day ${n ? "" : "today"}"><b>${day_name(day, now)}</b><span>${entries.length ? entries.map(({ entry: e, until }, i) => html`<span style="--c:var(--h-${color(e)})">${icon(sign(e))}<i>${label(e, day)}</i>${until ? html`<small>(${t("bis {}", short_day(until))})</small>` : nothing}${more && i === entries.length - 1 ? html`<small class="more">+${more}</small>` : nothing}</span>`) : html`<span class="none">${t("frei")}</span>`}</span></span>`);
     return this.full ? html`<div class="days">${inside}</div>` : html`<button type="button" class="days" aria-label=${t("Alle Termine")} @click=${() => this.open("page/week")}>${inside}</button>`;

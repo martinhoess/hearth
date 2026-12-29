@@ -14,8 +14,8 @@ import { HearthSheet, held } from "./views/sheet.ts";
 /** Einstellung der Karte. Alles andere heißt wie auf der Seite von hearth und geht dem aus `from` vor. */
 export interface PartConfig extends Partial<Config> { /** „calendar“, „room“ oder „page/week“ */ part: string; /** Bereich für `room` */ area?: string; /** Dashboard, aus dessen hearth-Karte der Rest kommt */ from?: string; size?: Size; /** „hearth“ behält dessen Farben, sonst gelten die des Themas */ look?: "theme" | "hearth" }
 const WIDE: Grid = { columns: 12, min_columns: 9 };
-/** Farben, die das Pop-up von der Karte übernimmt. Ein Thema kann auch nur für eine Ansicht gelten. */
-const COLORS = [...new Set((themed as CSSResult).cssText.match(/--h-[a-z-]+(?=:)/g))];
+/** Farben und Ecken, die das Pop-up von der Karte übernimmt. Ein Theme kann auch nur für eine Ansicht gelten. */
+const COLORS = [...new Set([tokens, themed].map((x: CSSResult) => x.cssText).join().match(/--h-[a-z-]+(?=: var\(--hearth-)/g))];
 
 /** Ein Teil von hearth als Karte in einem beliebigen Dashboard. Ein Tipp öffnet dasselbe Pop-up wie auf der Seite. */
 export class HearthPart extends HearthElement {
@@ -69,10 +69,11 @@ export class HearthPart extends HearthElement {
     .part { display: grid; gap: 8px; block-size: 100%; } .part > :not(.line) { min-block-size: 100%; }
     p { padding: 14px; border-radius: var(--h-r-card); background: var(--h-card); color: var(--h-soft); font-size: var(--h-s); }
   `];
-  private notes() { return this.config && split(this.path)[0] === "page" ? troubles(this.hass, this.config) : []; }
-  protected override differs(_: Hass, next: Hass) { return !!this.config && split(this.path)[0] === "page" && troubles(next, this.config).join() !== this.drawn; }
+  /** Ein einzelnes Teil betrifft nur `limits`, eine Seite auch die Anordnung und ihre Templates. */
+  private notes(h: Hass) { const c = this.config; return !c ? [] : split(this.path)[0] === "page" ? troubles(h, c) : board_of(c).wrong.filter((x) => x.startsWith("limits")).map((x) => t("Unbekannt in {}", x)); }
+  protected override differs(_: Hass, next: Hass) { return this.notes(next).join() !== this.drawn; }
   protected override render() {
-    const c = this.config, h = this.hass, p = this.entry, notes = this.notes(); this.drawn = notes.join(); use_language(h);
+    const c = this.config, h = this.hass, p = this.entry, notes = this.notes(h); this.drawn = notes.join(); use_language(h);
     if (this.problem) return html`<p>${this.problem}</p>`; if (!c) return nothing;
     const need = p && missing(c, p.needs), page = !p && split(this.path)[1];
     if (page && !board_of(c).pages[page]) return html`<p>${t("Die Seite „{}“ gibt es nicht.", page)}</p>`;

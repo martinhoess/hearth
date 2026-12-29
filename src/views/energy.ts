@@ -6,7 +6,7 @@ import { icon } from "../base/icon.ts";
 import { dark_zero } from "../base/chart.ts";
 import { load_day } from "../base/history.ts";
 import { level, line_css } from "../blocks/line.ts";
-import { type Config, type Hass, value_of } from "../base/ha.ts";
+import { limit, type Config, type Hass, value_of } from "../base/ha.ts";
 import { kwh, watts } from "../base/home.ts";
 
 interface Use { name: string; id: string }
@@ -17,7 +17,6 @@ function load_uses(h: Hass): Promise<Use[]> {
     .then((p) => (p.device_consumption ?? []).flatMap((d) => (d.stat_rate ? [{ name: d.name ?? h.states[d.stat_rate]?.attributes.friendly_name ?? d.stat_rate, id: d.stat_rate }] : [])));
   prefs.catch(() => { prefs = undefined; }); return prefs;
 }
-const MOST = 6, FROM = 50;  // höchstens sechs, ab 50 W
 export const flow_css = css`
     .flow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); text-align: center; }
     .flow div { display: grid; justify-items: center; gap: 2px; } .flow ha-icon { color: var(--c); }
@@ -67,10 +66,10 @@ export class HearthEnergy extends HearthElement {
   protected override render() {
     const e = this.e; if (!e) return nothing;
     const s = this.hass.states, night = s["sun.sun"]?.state === "below_horizon";
-    const known = (this.uses ?? []).map((u) => ({ name: u.name, w: value_of(s[u.id]) })).filter((u): u is { name: string; w: number } => u.w !== undefined), top = known.filter((u) => u.w >= FROM).sort((a, b) => b.w - a.w).slice(0, MOST), solar = e.solar, [first, second] = e.chart;
+    const known = (this.uses ?? []).map((u) => ({ name: u.name, w: value_of(s[u.id]) })).filter((u): u is { name: string; w: number } => u.w !== undefined), top = known.filter((u) => u.w >= limit(this.config, "consumer_watts")).sort((a, b) => b.w - a.w).slice(0, limit(this.config, "consumers")), solar = e.solar, [first, second] = e.chart;
     return html`<div class="stack"><h3>${t("Jetzt")}</h3><div class="panel">${flow(this.hass, this.config)}
         ${first ? html`<hearth-chart zero unit="W" style="--c:var(--h-bad)" .values=${this.days[first]} .also=${second ? this.days[second] : undefined}></hearth-chart>` : nothing}</div>
-      <h3>${t("Größte Verbraucher")}</h3><div class="panel use">${top.length ? top.map((u) => html`<div><span>${u.name}</span>${level((u.w / top[0].w) * 100)}<b>${watts(u.w)}</b></div>`) : html`<small>${this.uses === undefined ? t("wird geladen …") : known.length ? t("Gerade braucht kein Gerät mehr als {} W.", FROM) : t("Die Verbraucher melden sich gerade nicht.")}</small>`}</div>
+      <h3>${t("Größte Verbraucher")}</h3><div class="panel use">${top.length ? top.map((u) => html`<div><span>${u.name}</span>${level((u.w / (top[0].w || 1)) * 100)}<b>${watts(u.w)}</b></div>`) : html`<small>${this.uses === undefined ? t("wird geladen …") : known.length ? t("Gerade braucht kein Gerät mehr als {} W.", limit(this.config, "consumer_watts")) : t("Die Verbraucher melden sich gerade nicht.")}</small>`}</div>
       ${!e.sums.length ? nothing : html`<h3>${t("Summen")}</h3><div class="panel sums"><div class="head"><span>kWh</span><b>${t("Heute")}</b><b>${t("Morgen")}</b><b>${t("Monat")}</b><b>${t("Jahr")}</b></div>
         ${e.sums.map((x) => html`<div style="--c:var(--h-${x.color})">${icon(x.icon)}<span>${x.name}</span><b>${kwh(value_of(s[x.day]))}</b><b class="guess">${x.tomorrow ? kwh(value_of(s[x.tomorrow])) : ""}</b><b>${kwh(value_of(s[x.month]))}</b><b>${kwh(value_of(s[x.year]))}</b></div>`)}</div>`}
       ${solar ? html`<h3>${solar.name}</h3><hearth-chart zero unit="W" style="--c:var(--h-good)" .corner=${48} .values=${this.days[solar.entity]}><div class="corner">${watts(night ? 0 : value_of(s[solar.entity]))}</div></hearth-chart>` : nothing}</div>`;

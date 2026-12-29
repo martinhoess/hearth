@@ -1,5 +1,5 @@
 /** Was wo steht. Der Standard hat dasselbe Format wie die Einstellung (`layout`, `pages`), danach gibt es nur noch fertige Listen. Rein und ohne DOM. */
-import { type Config, type Hass, type Tracker, parcels_of } from "./ha.ts";
+import { type Config, type Hass, type Tracker, is_limit, limit, parcels_of } from "./ha.ts";
 import { type Flow, flow_of } from "./home.ts";
 import { PARTS, type Size, VIEWS, has, split } from "./parts.ts";
 import { batteries_of, offline_devices, problem_count } from "./problems.ts";
@@ -97,6 +97,8 @@ function build(c: Config): Board {
   const reaches = (from: string, to: string, seen = new Set<string>()): boolean => from === to || (!seen.has(from) && !!seen.add(from) && refs.get(from)!.some((x) => reaches(x, to, seen)));
   const without = (list: Block[], bad: string[]): Block[] => list.filter((b) => !b.part || !bad.includes(b.part)).map((b) => (b.row ? { ...b, row: without(b.row, bad) } : b));
   for (const [name, to] of refs) { const bad = to.filter((x) => reaches(x, name)).map((x) => "page/" + x); if (bad.length) { loops.push(name); pages[name] = { ...pages[name], blocks: without(pages[name].blocks!, bad) }; } }
+  for (const [k, v] of Object.entries(object(c.limits))) if (!is_limit(k, v)) wrong.push(`limits: ${k}`);
+  if (!empty(c.limits) && !Object.keys(object(c.limits)).length) wrong.push("limits");
   for (const k of Object.keys(layout)) if (!PLACES.includes(k as Place)) wrong.push("layout: " + k);
   const mine = PLACES.filter((p) => (c.desk ? p !== "home" : p !== "column" && p !== "main"));  // die anderen gehören zur anderen Karte
   const usual = standard(c, pages), places = {} as Record<Place, Item[]>;
@@ -135,7 +137,7 @@ export class Shelf {
   private find(h: Hass, c: Config, items: Item[]): Shown[] {
     return items.filter((i) => is_shown(h, c, i)).map((i) => {
       const area = i.path.startsWith("room/") ? i.path.slice(5) : undefined, room = c.rooms.find((r) => r.area === area), name = i.name !== undefined ? t(i.name) : area ? h.areas[area]?.name ?? area : i.path;
-      const n = value_in(h, c, i.count).value, grid = i.color === "grid", color = grid ? (this.flow = flow_of(h.states[c.grid ?? ""], this.flow)) : value_in(h, c, i.color).value;
+      const n = value_in(h, c, i.count).value, grid = i.color === "grid", color = grid ? (this.flow = flow_of(h.states[c.grid ?? ""], this.flow, limit(c, "grid"))) : value_in(h, c, i.color).value;
       return { path: i.path, name, short: i.short !== undefined ? t(i.short) : name, icon: i.icon ?? room?.icon ?? (area && h.areas[area]?.icon) ?? "door", n: Math.max(0, Math.round(+(n as number) || 0)), alert: is_true(value_in(h, c, i.alert).value), color: PALETTE.includes(String(color)) ? `var(--h-${color})` : undefined, say: grid ? t(SAY[this.flow]) : "" };
     });
   }

@@ -297,6 +297,49 @@ layout:
 The pages `map` and `parcels` are made of the same blocks. Give them `blocks` of your own to change what they show. With the key `parcels` set, `text: parcels`,
 `note: parcels` and `list: parcels` give the stops, the distance and the parcels as hearth writes them.
 
+### Colors and limits
+
+Colors belong into a theme of Home Assistant, the values that switch them into the configuration of the card. Without either everything looks as in the screenshots.
+
+```yaml
+# themes/hearth.yaml, then run the action frontend.reload_themes
+Hearth:
+  hearth-ground: "#0e0c0a"    # behind everything, "bar" and "sheet" for the bar and the sheet
+  hearth-bar: "#151310"
+  hearth-sheet: "#131110"
+  hearth-card: "#262320"
+  hearth-raised: "#322e29"    # buttons, "high" while on, "hover" under the mouse
+  hearth-high: "#403b34"
+  hearth-hover: "#2a2723"
+  hearth-ink: "#ece7dd"       # text, "soft" for what is less important
+  hearth-soft: "#a89f92"
+  hearth-line: "#37322c"
+  hearth-light: "#e6c07a"     # the colors with a name in the configuration
+  hearth-heat: "#e59a62"
+  hearth-cool: "#8fb0d6"
+  hearth-good: "#9dbd90"
+  hearth-bad: "#e2806f"
+  hearth-warn: "#e6c07a"
+  hearth-plum: "#b9a2d8"
+  hearth-on-light: "#1a1815"  # text on one of them
+  hearth-radius: 14px
+  hearth-radius-button: 10px
+```
+
+Set `theme: Hearth` on the view, the rest of Home Assistant keeps its own. Leave out what should stay. A light theme also needs `hearth-scheme: light`, `hearth-bright: "0"` (keeps
+colored text dark), `hearth-knob: "#fff"`, `hearth-grip` in the color of the text and `hearth-on-bad: "#fff"`. Single cards follow the theme of the view anyway, a `hearth-` color wins.
+
+```yaml
+limits:                       # all optional, these are the usual values
+  cold: 16                    # °C, blue below, sensors in °F are converted
+  warm: 24                    # orange above
+  damp: 75                    # percent, yellow above, never outdoors
+  grid: 20                    # watts, the bolt in the bar turns red when using more, green when feeding in more, in between it stays
+  events: 2                   # events a day on the home page, 4 on the desktop
+  consumers: 6                # on the energy page
+  consumer_watts: 50          # and only from this power on
+```
+
 ### Single cards
 
 `custom:hearth-part` puts one part into any dashboard, next to other cards. It is in the card picker, has a form, and tells the grid of Home Assistant its size.
@@ -309,7 +352,7 @@ size: tall
 from: dashboard-home          # take rooms, devices and everything else from the hearth card there
 ```
 
-A tap opens the same sheet as on the page, on top of the whole dashboard. The card follows the theme, light or dark, `look: hearth` keeps the colors of the page.
+A tap opens the same sheet as on the page, on top of the whole dashboard. The card follows the theme, light or dark, `look: hearth` keeps the [colors of the page](#colors-and-limits).
 All other keys on this page work here too and win over `from`. Without `from`, a room needs nothing but its area, other parts need their own key, `calendars` for example. What is
 missing is named in the card. After a change to the dashboard in `from`, reload the browser once. One view speaks one language: with different `language` keys the last card wins.
 

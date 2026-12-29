@@ -40,7 +40,7 @@ test("Zwei Schalter an einem Gerät: Der Timer gehört nur dem, den run_timer ne
 });
 test("Farbe der Temperatur, auch in Fahrenheit", () => {
   const s = (state: string, unit_of_measurement: string) => ({ entity_id: "x", state, attributes: { unit_of_measurement } });
-  assert.deepEqual([s("70", "°F"), s("80", "°F"), s("50", "°F"), s("20", "°C"), s("25", "°C")].map(temperature_color), ["ink", "heat", "cool", "ink", "heat"]);
+  assert.deepEqual([s("70", "°F"), s("80", "°F"), s("50", "°F"), s("20", "°C"), s("25", "°C")].map((x) => temperature_color(x)), ["ink", "heat", "cool", "ink", "heat"]); const own = { limits: { cold: 19, warm: 22, damp: 60 } } as never; assert.deepEqual([s("18", "°C"), s("23", "°C"), s("70", "°F")].map((x) => temperature_color(x, own)), ["cool", "heat", "ink"]); assert.deepEqual([undefined, own].map((c) => is_damp({ area: "a" }, s("70", "%"), c)), [false, true]);
 });
 test("Schalter mit eigenem Ende", () => {
   const now = Date.parse("2026-01-12T10:00:00Z"), s = (state: string, ends_at: unknown) => ({ entity_id: "switch.pause", state, attributes: { ends_at } });

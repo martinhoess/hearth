@@ -54,9 +54,15 @@ export interface Printer { entity: string; camera?: string; /** Sensor für die 
 /** Verweis auf eine andere App oder Seite. */
 export interface Link { name: string; url: string; icon: string }
 export interface Config { rooms: Room[]; /** statt der Sprache im Profil, „de“ oder „en“ */ language?: string; label: string; strip: string[]; options: Record<string, Option>;
-  running: Running[]; calendars: Calendar[]; /** so weit reicht die Seite „Termine“, sonst 7 Tage, am Desktop 14 */ calendar_days?: number; here?: Here; cameras: string[]; grid?: string; map?: Tracker[]; parcels?: Parcels;
+  running: Running[]; calendars: Calendar[]; /** so weit reicht die Seite „Termine“, sonst 7 Tage, am Desktop 14 */ calendar_days?: number; /** ab wann etwas farbig wird und wie viel zu sehen ist, siehe `LIMITS`. `events` sind Termine je Tag auf der Startseite */ limits?: Partial<Record<Limit, number>>; here?: Here; cameras: string[]; grid?: string; map?: Tracker[]; parcels?: Parcels;
   energy?: Energy; weather?: Weather; printer?: Printer; /** Desktop: Bereiche in der Spalte neben der Leiste */ column: string[]; /** Desktop: Karte fürs ganze Haus */ home?: Home; /** Melder je Kamera, bei Bewegung läuft sie auf der Startseite live */ motion: Record<string, string>; system: Group[]; /** Gesprächsagent */ agent?: string; /** Liste hinter „Einkauf“, etwa todo.shopping */ shopping?: string; /** Listen vom Typ `timer_list`, die dieselben Timer führen, die bevorzugte zuerst */ timers: string[]; /** Kacheln unter „Mehr“ */ apps: Link[]; /** Knopf oben im Pop-up, je Seite */ links: Record<string, Link>; battery_label: string; /** Prozent. Unter `empty` rot, unter `weak` gelb und gezählt, unter `listed` gleich in der Liste */ battery_levels: { empty: number; weak: number; listed: number }; important_label: string; expose_label: string;
   /** Was wo steht, siehe layout.ts */ layout?: Layout; pages?: Record<string, Page>; /** setzt die Karte selbst */ desk?: boolean }
+/** Grenzwerte, die eine Einstellung unter `limits` ändert. Temperaturen in °C, Fühler in °F werden umgerechnet. */
+export const LIMITS = { cold: 16, warm: 24, damp: 75, grid: 20, consumers: 6, consumer_watts: 50 };
+export type Limit = keyof typeof LIMITS | "events";
+/** Ist die Angabe brauchbar? Anzahlen sind ganz und mindestens 1. */
+export const is_limit = (key: string, v: unknown): v is number => (Object.hasOwn(LIMITS, key) || key === "events") && Number.isFinite(v) && ((v as number) >= 0 || ["cold", "warm"].includes(key)) && (!["events", "consumers"].includes(key) || (Number.isInteger(v) && (v as number) > 0));
+export function limit(c: Pick<Config, "limits"> | undefined, key: Limit, usual = LIMITS[key as keyof typeof LIMITS]): number { const v = c?.limits?.[key]; return is_limit(key, v) ? v : usual; }
 export const DEFAULTS: Omit<Config, "rooms"> = { label: "dashboard", strip: [], options: {}, running: [], calendars: [], cameras: [], column: [], motion: {}, system: [], timers: [], apps: [], links: {}, battery_label: "battery", battery_levels: { empty: 20, weak: 40, listed: 50 }, important_label: "important", expose_label: "expose" };
 
 export const domain = (id: string) => id.slice(0, id.indexOf("."));
@@ -64,7 +70,7 @@ export const lost = (s?: State) => !s || s.state === "unavailable" || s.state ==
 export const is_on = (s?: State) => !!s && !lost(s) && s.state !== "off";
 /** Läuft das Gerät wirklich? Eine eingeschaltete Steckdose allein heißt das nicht immer. */
 export const is_active = (h: Hass, id: string, o?: Option) => is_on(h.states[id]) && (!o?.active || is_on(h.states[o.active]));
-export const is_damp = (room: Room, s?: State) => !room.outdoor && !lost(s) && +s!.state > 75;
+export const is_damp = (room: Room, s?: State, c?: Config) => !room.outdoor && !lost(s) && +s!.state > limit(c, "damp");
 export const area_of = (h: Hass, id: string) => h.entities[id]?.area_id ?? h.devices[h.entities[id]?.device_id ?? ""]?.area_id ?? null;
 
 const COLOR: Record<string, Color> = { light: "light", climate: "heat", fan: "cool" };
@@ -150,4 +156,4 @@ export const number = (v: number, digits = 1) => digits_of(v, { maximumFractionD
 export const degrees = (s?: State) => (lost(s) || isNaN(+s!.state) ? "" : digits_of(+s!.state, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "°");
 export const percent = (s?: State) => (lost(s) || isNaN(+s!.state) ? "" : percent_text(Math.round(+s!.state)));
 /** Unter 16 °C kühl, über 24 °C warm. */
-export function temperature_color(s: State) { const v = s.attributes.unit_of_measurement === "°F" ? (+s.state - 32) / 1.8 : +s.state; return v < 16 ? "cool" : v > 24 ? "heat" : "ink"; }
+export function temperature_color(s: State, c?: Config) { const v = s.attributes.unit_of_measurement === "°F" ? (+s.state - 32) / 1.8 : +s.state; return v < limit(c, "cold") ? "cool" : v > limit(c, "warm") ? "heat" : "ink"; }

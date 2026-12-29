@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { config, make_hass } from "./fixture.ts";
-import type { Config } from "../src/base/ha.ts";
+import { type Config, limit } from "../src/base/ha.ts";
 import type { Block, Place } from "../src/base/layout.ts";
 import { NUMBERS, Shelf, board_of, is_ready, is_true, troubles } from "../src/base/layout.ts";
 import { places_of } from "../src/base/find.ts";
@@ -71,4 +71,9 @@ test("im Kreis: Seiten werden gemeldet und dort nicht gezeigt", () => {
 test("Eigene Seiten behalten ihren Namen, wo es das Teil früher nicht gab; Leisten nehmen keine losen Bausteine", () => {
   const own = { name: "Strom", blocks: [{ text: "x" }] }, c = make({ pages: { power: own, rooms: own }, layout: { home: ["power", "rooms"], bar: [{ blocks: [{ text: "x" }] }, "shop"], column: ["power"] } });
   assert.equal(board_of(c).places.home.map((i) => i.path).join(), "page/power,rooms"); assert.equal(paths(c, "bar"), "shop"); assert.equal(board_of(c).wrong.length, 1); assert.equal(paths({ ...c, desk: true }, "column"), "power");
+});
+test("Grenzwerte: Unbrauchbares wird gemeldet, dann gilt der Standard", () => {
+  const below = make({ limits: { grid: -20, damp: -1, consumer_watts: -5, cold: -10 } }); assert.deepEqual(board_of(below).wrong, ["limits: grid", "limits: damp", "limits: consumer_watts"]); assert.equal(limit(below, "cold"), -10);
+  const c = make({ limits: { cold: 18, warm: "24", events: 0, consumers: 2.5, kalt: 3, damp: null, grid: 0 } }); assert.deepEqual([limit(c, "cold"), limit(c, "warm"), limit(c, "events", 2), limit(c, "consumers"), limit(c, "damp"), limit(c, "grid"), limit(make(), "consumer_watts")], [18, 24, 2, 6, 75, 0, 50]);
+  assert.deepEqual(board_of(c).wrong, ["limits: warm", "limits: events", "limits: consumers", "limits: kalt", "limits: damp"]); assert.deepEqual(board_of(make({ limits: 16 })).wrong, ["limits"]); assert.deepEqual(board_of(make({ limits: { events: 3 } })).wrong, []);
 });

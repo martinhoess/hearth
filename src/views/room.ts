@@ -27,12 +27,12 @@ export class HearthRoom extends HearthElement {
     const h = this.hass, a = this.area; if (!a) return html`<p>${t("Den Bereich „{}“ gibt es in Home Assistant nicht.", this.room.area)}</p>`;
     const { light, devices, sensors } = resolve_room(h, this.room, this.config); this.light = light; this.sensors = sensors;
     const temp = h.states[a.temperature_entity_id ?? ""], f = h.states[a.humidity_entity_id ?? ""], l = light ? h.states[light] : undefined;
-    const tone = lost(temp) ? "soft" : temperature_color(temp);  // Zahl und Kurve in derselben Farbe
+    const tone = lost(temp) ? "soft" : temperature_color(temp, this.config);  // Zahl und Kurve in derselben Farbe
     const values = Map.groupBy(sensors, (id) => group_of(id, this.config.options[id]));
     const groups = Map.groupBy(devices, (id) => group_of(id, this.config.options[id]));
     return html`<div class="stack">
       ${a.temperature_entity_id ? html`<hearth-chart style="--c:var(--h-${tone})" .values=${this.day} unit=${temp?.attributes.unit_of_measurement ?? "°C"} .corner=${f ? 72 : 48}><div class="values"><b style="color:var(--h-${tone})">${degrees(temp) || "–"}</b>
-        ${f ? html`<span class=${is_damp(this.room, f) ? "damp" : ""}>${percent(f)}</span>` : nothing}</div></hearth-chart>` : nothing}
+        ${f ? html`<span class=${is_damp(this.room, f, this.config) ? "damp" : ""}>${percent(f)}</span>` : nothing}</div></hearth-chart>` : nothing}
       ${light ? html`<hearth-slider tall style="--c:var(--h-light)" icon="ceiling-light" label=${t("Helligkeit, ganz links ist aus")} .value=${is_on(l) ? Math.round((l!.attributes.brightness ?? 255) / 2.55) : 0} ?disabled=${lost(l)}
         @commit=${(e: CustomEvent<number>) => (e.detail ? this.call(light, "light.turn_on", { brightness_pct: e.detail }) : this.call(light, "light.turn_off"))}></hearth-slider>` : nothing}
       ${[...groups].map(([name, ids]) => html`<h3>${name}</h3>${ids.map((id) => html`<hearth-row data-hass .entity=${id} .config=${this.config}></hearth-row>`)}`)}
