@@ -19,6 +19,7 @@ export interface View { name: string; short?: string; icon: string; needs?: Need
 export const room_of = (c: Config, area: string) => c.rooms.find((r) => r.area === area) ?? { area };
 const room = (c: Config, area: string) => ({ room: room_of(c, area) });
 const entity = (_: Config, id: string) => ({ entity: id });
+const days_of = (c: Config, usual: number) => (Number.isInteger(c.calendar_days) && c.calendar_days! > 1 ? c.calendar_days! : usual);
 const WIDE: Grid = { columns: 12, min_columns: 9 };
 
 export const PARTS: Record<string, Part> = {
@@ -40,7 +41,7 @@ export const VIEWS: Record<string, View> = {
   map: { name: "Karte", icon: "map-outline", needs: "map" }, parcels: { name: "Pakete", icon: "package-variant-closed", needs: "parcels" },  // beide aus Bausteinen, siehe `pages_of` in layout.ts
   printer: { name: "3D-Drucker", short: "3D-Druck", icon: "printer-3d", needs: "printer", desk: { tag: "hearth-printer" }, broad: true },
   weather: { name: "Wetter", icon: "weather-partly-cloudy", needs: "weather", phone: { tag: "hearth-weather" } },
-  week: { name: "Termine", icon: "calendar", needs: "calendars", phone: { tag: "hearth-week" }, desk: { tag: "hearth-days", attrs: ["full"], props: () => ({ full: true, days: 42 }) } },
+  week: { name: "Termine", icon: "calendar", needs: "calendars", phone: { tag: "hearth-week", props: (c) => ({ days: days_of(c, 7) }) }, desk: { tag: "hearth-days", attrs: ["full"], props: (c) => ({ full: true, days: days_of(c, 14) }) } },
   energy: { name: "Energie", icon: "lightning-bolt", needs: "energy", color: "grid", phone: { tag: "hearth-energy" } },
   timers: { name: "Timer", icon: "timer-outline", needs: "timers", phone: { tag: "hearth-timers", props: (c) => ({ lists: c.timers }) } },
   batteries: { name: "Batterien", icon: "battery-60", count: "weak_batteries", alert: "empty_batteries", phone: { tag: "hearth-batteries" } },

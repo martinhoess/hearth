@@ -17,7 +17,7 @@ export const EN: Record<string, string> = {
   "nicht erreichbar": "unavailable", ", nicht erreichbar": ", unavailable", "wird geladen …": "loading …", "unbekannt": "unknown", "läuft": "running", "aus": "off", "an": "on", "Heute": "Today", "Morgen": "Tomorrow", "{} bis {}": "{} to {}",
   "{}, zum Bestätigen noch einmal tippen": "{}, tap again to confirm", "zum Bestätigen noch einmal tippen": "tap again to confirm", "Die Karte lässt sich nicht laden.": "This card could not be loaded.",
   // Termine
-  "Termin": "Event", "Alle Termine": "All events", "bis {}": "until {}", "jetzt": "now", "frei": "nothing planned", "Termine der Woche": "This week's events", "Termine werden geladen …": "Loading events …", "Kein Kalender antwortet.": "No calendar is responding.", "In den nächsten sieben Tagen steht nichts an.": "Nothing planned for the next seven days.",
+  "Termin": "Event", "Alle Termine": "All events", "bis {}": "until {}", "jetzt": "now", "frei": "nothing planned", "Termine werden geladen …": "Loading events …", "Kein Kalender antwortet.": "No calendar is responding.", "In den nächsten {} Tagen steht nichts an.": "Nothing in the next {} days.",
   // Räume und Geräte
   "Klima": "Climate", "Werte": "Readings", "Geräte": "Devices", "Ganzes Haus": "Whole home", "Unterwegs": "Away", "Licht {}": "{} light", "Bereich fehlt in HA": "area not found in HA", "Den Bereich „{}“ gibt es in Home Assistant nicht.": "There is no area “{}” in Home Assistant.",
   "Helligkeit, ganz links ist aus": "Brightness, far left is off", "Verlauf der letzten 24 Stunden": "Last 24 hours", "höchstens {}": "max {}", "Kein Verlauf": "No history",

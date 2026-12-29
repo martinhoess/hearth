@@ -154,6 +154,7 @@ calendars:                    # most important first
   - { entity: calendar.chores, icon: calendar-refresh, home: false }     # only in the week view
   - { entity: calendar.vacation, icon: beach, off: true, today: false }     # all-day events make the day a day off
   - { entity: calendar.job, icon: briefcase-outline, work: true, timed: true }     # hidden on days off
+calendar_days: 10             # how far the calendar page looks ahead, at least 2 days. 7 without it, 14 on the desktop
 here:                         # the room you are in
   sensor: sensor.my_room      # its state is the ID of an area
   away: not_home

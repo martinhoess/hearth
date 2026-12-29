@@ -63,7 +63,7 @@ Die Startseite SHALL fest über der Leiste zeigen, was gerade läuft, auch beim 
 - **THEN** steht nur die Meldung über die ganze Breite (Beleg: `test/home.test.ts`, „Meldung verdrängt“)
 
 ### Requirement: Termine
-Die Startseite SHALL Termine von heute und morgen in je einer Zeile zeigen, höchstens zwei je Tag, und beim Antippen eine Woche. Zuerst SHALL Termine mit Uhrzeit stehen, danach ganztägige in der Reihenfolge der Kalender. Von Kalendern mit `work` SHALL nur der nächste Termin vorn stehen, weitere hinter allem anderen. Abgehakte Termine (Titel beginnt mit ✅) SHALL grau mit Haken ganz hinten stehen.
+Die Startseite SHALL Termine von heute und morgen in je einer Zeile zeigen, höchstens zwei je Tag, und beim Antippen eine Woche oder so viele Tage, wie `calendar_days` nennt. Zuerst SHALL Termine mit Uhrzeit stehen, danach ganztägige in der Reihenfolge der Kalender. Von Kalendern mit `work` SHALL nur der nächste Termin vorn stehen, weitere hinter allem anderen. Abgehakte Termine (Titel beginnt mit ✅) SHALL grau mit Haken ganz hinten stehen.
 
 #### Scenario: Freier Tag
 - **WHEN** ein Kalender mit `off` einen ganztägigen Termin hat
