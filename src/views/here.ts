@@ -4,6 +4,7 @@ import { HearthElement } from "../base/element.ts";
 import { shared } from "../base/style.ts";
 import { t } from "../base/text.ts";
 import { icon } from "../base/icon.ts";
+import { board_of } from "../base/layout.ts";
 import { type Config, type Hass, degrees, percent, resolve_room } from "../base/ha.ts";
 import { slot, slots } from "../blocks/key.ts";
 
@@ -27,7 +28,7 @@ export class HearthHere extends HearthElement {
     const at = this.known ?? c.rooms[0].area, away = at === here.away, room = c.rooms.find((r) => r.area === at), a = h.areas[at], temp = h.states[a?.temperature_entity_id ?? ""], f = h.states[a?.humidity_entity_id ?? ""];
     const keys = (here.keys?.[at] ?? (room ? resolve_room(h, room, c).devices : [])).slice(0, 4);
     this.used = [here.sensor, a?.temperature_entity_id, a?.humidity_entity_id].filter((x): x is string => !!x); this.ids = keys; this.drawn = slots(h, c, keys);
-    return html`<section><button type="button" class="head" ?disabled=${away && !c.map} @click=${() => this.open(away ? "page/map" : "room/" + at)}>${icon(away ? "map-marker" : room?.icon ?? a?.icon ?? "home")}<b>${away ? t("Unterwegs") : a?.name ?? at}</b>
+    return html`<section><button type="button" class="head" ?disabled=${away && !board_of(c).pages.map.blocks} @click=${() => this.open(away ? "page/map" : "room/" + at)}>${icon(away ? "map-marker" : room?.icon ?? a?.icon ?? "home")}<b>${away ? t("Unterwegs") : a?.name ?? at}</b>
         <small>${away ? "" : [degrees(temp), percent(f)].filter(Boolean).join(" · ")}</small>${icon("chevron-right")}</button>
       <div class="keys">${repeat(keys, (id, i) => id ?? i, (id) => slot(h, c, id))}</div></section>`;
   }

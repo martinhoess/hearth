@@ -8,6 +8,7 @@ export const EN: Record<string, string> = {
   "Bereiche": "Sections", ", Netzbezug": ", using grid power", ", Einspeisung": ", feeding in", "Zurück": "Back", "Schließen": "Close", "Einschalten": "Turn on", "Ausschalten": "Turn off",
   "Für die Karte fehlt „map“ in der Einstellung.": "The map needs “map” in the card configuration.", "Für den Einkauf fehlt „shopping“ in der Einstellung der Karte.": "The shopping list needs “shopping” in the card configuration.",
   "Für das Gespräch fehlt „agent“ in der Einstellung der Karte.": "The assistant needs “agent” in the card configuration.", "Für die Energieseite fehlt „energy“ in der Einstellung der Karte.": "The energy page needs “energy” in the card configuration.",
+  "Unbekannt in {}": "Unknown in {}", "Fehler im Template: {}": "Template error: {}", "Das Template ergibt keine Liste.": "The template does not return a list.", "Diese Seite hat noch keine Bausteine.": "This page has no blocks yet.",
   // überall
   "nicht erreichbar": "unavailable", ", nicht erreichbar": ", unavailable", "wird geladen …": "loading …", "unbekannt": "unknown", "läuft": "running", "aus": "off", "an": "on", "Heute": "Today", "Morgen": "Tomorrow", "{} bis {}": "{} to {}",
   "{}, zum Bestätigen noch einmal tippen": "{}, tap again to confirm", "zum Bestätigen noch einmal tippen": "tap again to confirm", "Die Karte lässt sich nicht laden.": "This card could not be loaded.",

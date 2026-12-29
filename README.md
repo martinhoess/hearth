@@ -207,6 +207,86 @@ The page hides the sidebar of Home Assistant while it is open, the button at the
 
 Without `keys` a room shows its first five devices. In a narrow window a full row of buttons shows icons only, the name is the tooltip.
 
+### Layout
+
+What stands where is part of the configuration too. Without these keys everything has its usual place.
+
+```yaml
+layout:
+  bar: [shop, agent, map, printer, batteries, system, more]     # bar at the bottom, rail on the desktop
+  more: [parcels]             # tiles on the More page
+  home: [calendar, here, cameras, rooms]     # phone, from top to bottom
+  column: [calendar, room/garden, power, running]     # desktop, column on the left
+  main: [cameras, house, rooms, sky]         # desktop, everything else
+pages:
+  printer: { short: 3D print }     # name in the bar
+  map: { name: Family, icon: map-marker-account }
+  parcels: { when: "{{ states('sensor.parcels_today') | int(0) > 0 }}" }
+```
+
+A list replaces the usual one of its place, so a page added by a later version does not show up there by itself. Leave the others out. Phone and desktop have
+separate cards and each ignores the places of the other.
+
+The pages are `energy`, `shop`, `agent`, `map`, `parcels`, `printer`, `weather`, `week`, `timers`, `batteries`, `system` and `more`. Every page can go to every place. On a home
+page it becomes a row with its icon, name and number. Home pages also take single rooms as `room/<area>`, and these parts:
+
+| Place | Parts |
+|---|---|
+| `home` | `calendar`, `here`, `cameras`, `rooms` |
+| `column` | `calendar`, `power`, `running`, `house`, `sky` (the forecast) |
+| `main` | `cameras`, `house`, `rooms`, `sky` |
+
+`rooms` are all rooms that do not stand somewhere else on the page. On the desktop, cards with buttons come before flat ones, and the forecast sits to the right of the flat ones.
+
+| Key of a page | Meaning |
+|---|---|
+| `name`, `short`, `icon` | name, name in the bar, symbol |
+| `when` | shown only while this is true: `true`, a number above 0, or `on`, `yes`, `true` as text |
+| `count` | number next to the icon, 0 shows none |
+| `alert` | the number turns red while this is true |
+| `color` | color of the icon: a name from the palette, or `grid` for red and green with the grid sensor |
+| `blocks` | what the page consists of, see below |
+
+`when`, `count`, `alert` and `color` take [templates](https://www.home-assistant.io/docs/configuration/templating/). Home Assistant evaluates them and reports only new results. Try them
+in its developer tools first. Instead of a template, the first three take a number hearth knows: `shopping`, `parcels`, `offline`, `weak_batteries`, `empty_batteries`, `problems`.
+
+The same keys work for one place only: `bar: [{ page: batteries, count: empty_batteries }, more]`. Parts and rooms on a home page take `when` this way. Only `blocks` belong under `pages`.
+
+What hearth does not know, a typo for example, is reported at the top of the home page. The rest keeps working.
+
+### Your own pages
+
+A page you name yourself consists of blocks. They stand below each other, and each one takes `when`.
+
+```yaml
+pages:
+  mower:
+    name: Mower
+    icon: robot-mower
+    when: "{{ not is_state('lawn_mower.garden', 'docked') }}"
+    blocks:
+      - map: [{ entity: device_tracker.mower }]
+      - text: "{{ states('sensor.mower_battery') }} %"
+        note: "{{ states('sensor.mower_area') }} m² today"
+      - list: "{{ state_attr('sensor.mower_plan', 'jobs') | map(attribute='title') | list }}"
+        empty: Nothing planned
+      - devices: [switch.mower_charger]
+      - card: { type: history-graph, entities: [sensor.mower_battery] }
+layout:
+  bar: [energy, shop, mower, more]
+```
+
+| Block | Meaning |
+|---|---|
+| `map` | devices on the map of Home Assistant, left out while none has a position. `filter: true` fills the page and adds a button per device. `hours` is the length of the trail |
+| `text`, `note` | a large line, and something quieter next to it |
+| `list` | a template that returns a list. An entry is a text, or has `name` (several names stand below each other), `note`, `icon`, `color`, `value` and `unit`. `empty` is shown when there is none |
+| `devices` | rows with a switch, as on the More page |
+| `card` | any card of Home Assistant |
+
+The pages `map` and `parcels` are made of the same blocks. Give them `blocks` of your own to change what they show. With the key `parcels` set, `text: parcels`,
+`note: parcels` and `list: parcels` give the stops, the distance and the parcels as hearth writes them.
+
 ### Pages
 
 Every curve covers the last 24 hours.
@@ -228,10 +308,11 @@ system:                       # several entities in one row become "33 to 39 °C
   - { title: UPS, rows: [{ name: Rack, icon: power-plug-battery, entities: [sensor.ups_runtime], note: { name: Load, entity: sensor.ups_load } }] }
 agent: conversation.home      # who answers on the assistant page
 shopping: todo.shopping       # the list, its count is on the bar
-timers: [timer_list.kitchen, timer_list.office]     # start and cancel timers on the More page. Several lists are for speakers that keep the same timers, the first one available is used
+timers: [timer_list.kitchen, timer_list.office]     # start and cancel timers on their own page. Several lists are for speakers that keep the same timers, the first one available is used
 apps: [{ name: Printer, icon: printer-3d, url: "app://" }]     # tiles on the More page
 links: { agent: { name: Sessions, icon: open-in-new, url: "https://example.org/" } }     # button at the top of a page or of "room/<area>"
-battery_label: battery        # label on battery sensors, those below 50% are listed right away
+battery_label: battery        # label on battery sensors
+battery_levels: { empty: 20, weak: 40, listed: 50 }     # percent. Below "empty" red, below "weak" yellow and counted, below "listed" on the list right away
 important_label: important    # label on devices that should be reported when they go offline
 expose_label: expose          # label on entities that appear only on the More page
 ```
@@ -256,7 +337,7 @@ This is the house from the screenshots. You can tap, swipe and dim everything in
 
 ```bash
 npm run check && npm test          # types and pure functions
-python3 tools/browser.py           # about 400 checks of taps, swipes and rendering in headless Chrome, phone and desktop
+python3 tools/browser.py           # about 700 checks of taps, swipes and rendering in headless Chrome, phone and desktop
 python3 tools/browser.py demo      # renders the pictures in docs/ (needs Pillow)
 ```
 

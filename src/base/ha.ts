@@ -1,3 +1,4 @@
+import type { Layout, Page } from "./layout.ts";
 import { digits_of, locale, percent_text, t } from "./text.ts";
 
 /** Der Ausschnitt von HAs `hass`, den hearth braucht. Alles hier ist rein und ohne DOM, also mit node testbar. */
@@ -33,7 +34,7 @@ export interface Calendar { entity: string; icon: string; color?: Color | "soft"
 /** Der Raum, in dem man ist. `keys`: feste Plätze je Zustand des Sensors, `null` lässt einen frei; ohne sie stehen die ersten vier Geräte da. `away`: Zustand für unterwegs. */
 export interface Here { sensor: string; away: string; keys?: Record<string, (string | null)[]> }
 /** Gerät auf der Karte. `off`: anfangs ausgeblendet. */
-export interface Tracker { entity: string; name: string; icon: string; color: Color; off?: boolean }
+export interface Tracker { entity: string; name?: string; icon?: string; color?: Color; off?: boolean }
 /** Pakete von heute, etwa von parcel_arrival. `list`: Sensor mit dem Attribut `parcels`, das nächste zuerst. `driver`: der Fahrer für die Karte, mit `distance_km`. */
 export interface Parcels { list: string; driver?: string }
 export interface Parcel { carrier?: string | null; contents?: string | null; status?: string; planned_from?: string | null; planned_to?: string | null; stops?: number | null; /** mindestens einer mehr als `stops` */ stops_more?: boolean }
@@ -53,8 +54,9 @@ export interface Printer { entity: string; camera?: string; /** Sensor für die 
 export interface Link { name: string; url: string; icon: string }
 export interface Config { rooms: Room[]; /** statt der Sprache im Profil, „de“ oder „en“ */ language?: string; label: string; strip: string[]; options: Record<string, Option>;
   running: Running[]; calendars: Calendar[]; here?: Here; cameras: string[]; grid?: string; map?: Tracker[]; parcels?: Parcels;
-  energy?: Energy; weather?: Weather; printer?: Printer; /** Desktop: Bereiche in der Spalte neben der Leiste */ column: string[]; /** Desktop: Karte fürs ganze Haus */ home?: Home; /** Melder je Kamera, bei Bewegung läuft sie auf der Startseite live */ motion: Record<string, string>; system: Group[]; /** Gesprächsagent */ agent?: string; /** Liste hinter „Einkauf“, etwa todo.shopping */ shopping?: string; /** Listen vom Typ `timer_list`, die dieselben Timer führen, die bevorzugte zuerst */ timers: string[]; /** Kacheln unter „Mehr“ */ apps: Link[]; /** Knopf oben im Pop-up, je Seite */ links: Record<string, Link>; battery_label: string; important_label: string; expose_label: string }
-export const DEFAULTS: Omit<Config, "rooms"> = { label: "dashboard", strip: [], options: {}, running: [], calendars: [], cameras: [], column: [], motion: {}, system: [], timers: [], apps: [], links: {}, battery_label: "battery", important_label: "important", expose_label: "expose" };
+  energy?: Energy; weather?: Weather; printer?: Printer; /** Desktop: Bereiche in der Spalte neben der Leiste */ column: string[]; /** Desktop: Karte fürs ganze Haus */ home?: Home; /** Melder je Kamera, bei Bewegung läuft sie auf der Startseite live */ motion: Record<string, string>; system: Group[]; /** Gesprächsagent */ agent?: string; /** Liste hinter „Einkauf“, etwa todo.shopping */ shopping?: string; /** Listen vom Typ `timer_list`, die dieselben Timer führen, die bevorzugte zuerst */ timers: string[]; /** Kacheln unter „Mehr“ */ apps: Link[]; /** Knopf oben im Pop-up, je Seite */ links: Record<string, Link>; battery_label: string; /** Prozent. Unter `empty` rot, unter `weak` gelb und gezählt, unter `listed` gleich in der Liste */ battery_levels: { empty: number; weak: number; listed: number }; important_label: string; expose_label: string;
+  /** Was wo steht, siehe layout.ts */ layout?: Layout; pages?: Record<string, Page>; /** setzt die Karte selbst */ desk?: boolean }
+export const DEFAULTS: Omit<Config, "rooms"> = { label: "dashboard", strip: [], options: {}, running: [], calendars: [], cameras: [], column: [], motion: {}, system: [], timers: [], apps: [], links: {}, battery_label: "battery", battery_levels: { empty: 20, weak: 40, listed: 50 }, important_label: "important", expose_label: "expose" };
 
 export const domain = (id: string) => id.slice(0, id.indexOf("."));
 export const lost = (s?: State) => !s || s.state === "unavailable" || s.state === "unknown";

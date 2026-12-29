@@ -1,6 +1,6 @@
 /** Was die Suche am Desktop findet: Räume, eigene Seiten und Entitäten, hinter „>“ die Aktionen. */
 import { type Config, type Hass, SWITCHES, all_devices, area_of, domain, name_of } from "./ha.ts";
-import { MORE_DESK, PAGES } from "./pages.ts";
+import { board_of, is_ready } from "./layout.ts";
 import { locale, t } from "./text.ts";
 
 export type Deed = { open: string } | { info: string } | { path: string } | { service: string; done: string; careful?: boolean };
@@ -10,7 +10,8 @@ export interface Item { key: string; name: string; /** steht leiser daneben: Rau
 export function places_of(h: Hass, c: Config): { items: Item[]; first: Set<string> } {
   const own = new Set(all_devices(h, c).flatMap(([, ids]) => ids)), items: Item[] = [];
   for (const r of c.rooms) if (h.areas[r.area]) items.push({ key: "room/" + r.area, name: h.areas[r.area].name, detail: t("Raum"), icon: h.areas[r.area].icon ?? "door", deed: { open: "room/" + r.area }, more: "" });
-  for (const [page, { name, icon, there }] of Object.entries({ ...PAGES, more: MORE_DESK })) if (!there || there(c)) items.push({ key: "page/" + page, name: t(name), detail: t("Seite"), icon, deed: { open: "page/" + page }, more: page });
+  const { pages } = board_of(c);
+  for (const [page, { name = page, icon }] of Object.entries(pages)) if (is_ready(c, page, pages)) items.push({ key: "page/" + page, name: t(name), detail: t("Seite"), icon, deed: { open: "page/" + page }, more: page });
   for (const id of Object.keys(h.states)) {
     const e = h.entities[id]; if (e?.hidden) continue;
     const camera = c.cameras.includes(id), open = camera ? "camera/" + id : SWITCHES.includes(domain(id)) ? "device/" + id : undefined;

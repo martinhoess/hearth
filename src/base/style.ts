@@ -27,7 +27,7 @@ export const shared = css`
   .stack { display: grid; gap: 8px; }
   .field { inline-size: 100%; block-size: 46px; border: 0; border-radius: var(--h-r-btn); background: var(--h-raised); padding-inline: 14px; font-size: 1rem; appearance: none; -webkit-appearance: none; }
   .field::placeholder { color: var(--h-soft); opacity: 1; }
-  .count { position: absolute; min-inline-size: 17px; block-size: 17px; padding-inline: 4px; border-radius: 9px; background: var(--h-light); color: var(--h-on-light); font-size: var(--h-xs); font-weight: 500; line-height: 17px; text-align: center; }
+  .count { position: absolute; min-inline-size: 17px; block-size: 17px; padding-inline: 4px; border-radius: 9px; background: var(--h-light); color: var(--h-on-light); font-size: var(--h-xs); font-weight: 500; line-height: 17px; text-align: center; font-style: normal; } .count.bad { background: var(--h-bad); }
   hearth-embed[fill] { position: relative; } hearth-embed[fill] > * { position: absolute; inset: 0; }
   hearth-embed { display: block; zoom: calc(1 / var(--h-zoom, 1));  /* HA-Karten, vor allem die Landkarte, rechnen unter „zoom“ falsch */ --ha-card-background: transparent; --card-background-color: var(--h-sheet); --primary-background-color: var(--h-sheet); --secondary-background-color: var(--h-raised); --ha-card-border-width: 0; --ha-card-box-shadow: none; --ha-card-border-radius: var(--h-r-card);
     --primary-text-color: var(--h-ink); --secondary-text-color: var(--h-soft); --primary-color: var(--h-light); --accent-color: var(--h-light); --divider-color: var(--h-line); --ha-font-family-body: inherit;

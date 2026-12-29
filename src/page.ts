@@ -1,12 +1,15 @@
 import { css, html, nothing } from "lit";
 import { keyed } from "lit/directives/keyed.js";
+import { repeat } from "lit/directives/repeat.js";
 import { HearthElement } from "./base/element.ts";
 import { load_font, shared, tokens } from "./base/style.ts";
 import { icon } from "./base/icon.ts";
 import { fix_language, t, use_language } from "./base/text.ts";
 import { next_stack } from "./base/route.ts";
-import { type Config, type Room, DEFAULTS, load_timers, name_of, timers_ready } from "./base/ha.ts";
-import { PAGES } from "./base/pages.ts";
+import { type Config, type Hass, type Room, DEFAULTS, load_timers, name_of, timers_ready } from "./base/ha.ts";
+import { type Item, board_of, is_shown, troubles } from "./base/layout.ts";
+import { Templates } from "./base/template.ts";
+import { line, line_css } from "./blocks/line.ts";
 import { battery_name } from "./base/problems.ts";
 import { forget } from "./base/memory.ts";
 
@@ -18,11 +21,13 @@ export class HearthPage extends HearthElement {
   static override properties = { stack: { state: true }, shut: { state: true }, preview: { type: Boolean, reflect: true } };
   declare stack: string[]; declare shut: boolean; /** setzt HA beim Bearbeiten */ declare preview: boolean;
   protected config!: Config; private closing = false; private focused?: HTMLElement; /** Wie weit eine Ebene gescrollt war, für „zurück“ */ private scrolled = new Map<string, number>();
-  constructor() { super(); this.stack = []; this.shut = true; }
+  /** Bedingungen und Meldungen, mit denen zuletzt gezeichnet wurde */ private drawn = "";
+  constructor() { super(); this.stack = []; this.shut = true; new Templates(this, () => board_of(this.config).templates, () => { this.hass = { ...this.hass }; }); }
+  protected get desk() { return false; }
   setConfig(c: Partial<Config>) {
     if (!Array.isArray(c.rooms) || !c.rooms.length) throw new Error("hearth: “rooms” is missing");
-    this.config = { ...DEFAULTS, ...c, timers: [c.timers ?? []].flat(), ...(c.energy ? { energy: { ...{ now: [], chart: [], sums: [] }, ...c.energy } } : {}), rooms: c.rooms.map((r: Room | string) => (typeof r === "string" ? { area: r } : r)) };
-    this.speak();
+    this.config = { ...DEFAULTS, ...c, desk: this.desk, battery_levels: { ...DEFAULTS.battery_levels, ...c.battery_levels }, timers: [c.timers ?? []].flat(), ...(c.energy ? { energy: { ...{ now: [], chart: [], sums: [] }, ...c.energy } } : {}), rooms: c.rooms.map((r: Room | string) => (typeof r === "string" ? { area: r } : r)) };
+    this.speak(); if (this.isConnected) this.sync();
   }
   /** Die Sprache gilt für alle Karten. HA hebt Ansichten auf und hängt sie wieder ein, dann zählt wieder die eigene Einstellung. */
   private speak() { fix_language(this.config?.language); if (this.hass) use_language(this.hass); this.requestUpdate(); }
@@ -46,7 +51,7 @@ export class HearthPage extends HearthElement {
   private get mark(): { stack: string[]; depth: number } | undefined { return history.state?.hearth; }
   private sync = () => {
     const id = /^#press[/](.+)$/.exec(location.hash)?.[1]; if (id) { history.replaceState(history.state, "", location.pathname + location.search); void this.press_link(id); return; }
-    const fresh = next_stack(this.stack, location.hash, Object.keys(PAGES)), known = this.mark?.stack, stack = fresh.length && known?.at(-1) === fresh.at(-1) ? known! : fresh;
+    const fresh = next_stack(this.stack, location.hash, Object.keys(board_of(this.config).pages)), known = this.mark?.stack, stack = fresh.length && known?.at(-1) === fresh.at(-1) ? known! : fresh;
     if (this.closing && stack.length) { this.leave(); return; }  // der erste Eintrag war schon ein Pop-up (Adresse direkt geöffnet)
     this.closing = false;
     if (stack.join() !== (this.shut ? [] : this.stack).join()) this.show(stack);
@@ -97,10 +102,10 @@ export class HearthPage extends HearthElement {
   }
   /** Wem ein Timer gehört, weiß nur run_timer. Gefragt wird, wenn sich die Entitäten ändern, auch nach einem Neustart. Eine neue Antwort geht einmal an alle Teile. */
   protected override updated() {
-    super.updated(); const h = this.hass; if (!h || h.entities === this.known) return; this.known = h.entities;
+    super.updated(); const h = this.hass; this.drawn = this.sign(h); if (!h || h.entities === this.known) return; this.known = h.entities;
     void this.ask_timers();
   }
-  static override styles = [tokens, shared, css`
+  static override styles = [tokens, shared, line_css, css`
     :host { position: fixed; inset: 0; z-index: 1; background: var(--h-ground); overflow: hidden; }
     :host([preview]) { position: relative; inset: auto; block-size: 640px; }  /* sonst läge die Seite über dem Editor von HA */
     .frame { position: absolute; inset: 0; display: flex; flex-direction: column; max-inline-size: 480px; margin-inline: auto; }
@@ -134,22 +139,39 @@ export class HearthPage extends HearthElement {
   }
   /** Am Desktop: Leiste neben allem, breite Seiten, eigene Startseite. */
   protected side(): unknown { return nothing; }
-  protected page_name(page: string) { return PAGES[page].name; }
+  /** Teile der Startseite, die gerade dastehen. */
+  protected parts(place: "home" | "column" | "main") { return board_of(this.config).places[place].filter((i) => is_shown(this.hass, this.config, i)); }
+  protected get starts(): ("home" | "column" | "main")[] { return ["home"]; }
+  private sign(h: Hass) { const c = this.config, b = board_of(c); return JSON.stringify([troubles(h, c), this.starts.flatMap((p) => b.places[p]).map((i) => i.when === undefined || is_shown(h, c, i))]); }
+  protected override differs(_: Hass, next: Hass) { return this.sign(next) !== this.drawn; }
+  /** Räume, die nicht schon einzeln auf der Startseite stehen. */
+  protected get others() { const own = new Set(this.starts.flatMap((p) => board_of(this.config).places[p]).map((i) => i.path)); return this.config.rooms.filter((r) => !own.has("room/" + r.area)); }
+  protected notes() { return troubles(this.hass, this.config).map((name) => line({ icon: "alert-circle-outline", name, color: "warn" })); }
+  /** Was nebeneinander im Raster steht, bleibt beisammen, alles andere bekommt die ganze Breite. */
+  protected flow(list: Item[], in_grid: (path: string) => boolean, grid: (items: Item[]) => unknown, open: boolean) {
+    const runs: Item[][] = []; for (const i of list) if (in_grid(i.path) && runs.length && in_grid(runs.at(-1)![0].path)) runs.at(-1)!.push(i); else runs.push([i]);
+    return repeat(runs, ([i], n) => (in_grid(i.path) ? "grid" + runs.slice(0, n).filter(([x]) => in_grid(x.path)).length : i.path), (run) => (in_grid(run[0].path) ? grid(run) : this.piece(run[0], open)));  // mit Schlüssel: Kommt oben etwas dazu, bauen die Kameras darunter nicht neu
+  }
   protected broad(_path: string) { return false; }
   protected front(open: boolean): unknown {
+    const c = this.config, tiles = (items: Item[]) => html`<div class="rooms">${items.flatMap((i) => (i.path === "rooms" ? this.others : c.rooms.filter((r) => "room/" + r.area === i.path))).map((r) => html`<hearth-tile data-hass .room=${r} .config=${c}></hearth-tile>`)}</div>`;
+    return html`<main class="home">${this.notes()}${this.flow(this.parts("home"), (p) => p === "rooms" || p.startsWith("room/"), tiles, open)}</main>${c.running.length ? html`<hearth-strip data-hass .config=${c}></hearth-strip>` : nothing}<hearth-nav data-hass .config=${c} .current=${open ? this.stack[0] : undefined}></hearth-nav>`;
+  }
+  /** Ein Teil in voller Breite. Ohne Einstellung bleibt er weg. */
+  protected piece(i: Item, open: boolean): unknown {
     const c = this.config;
-    return html`<main class="home">
-        ${c.calendars.length ? html`<hearth-agenda data-hass .config=${c}></hearth-agenda>` : nothing}
-        ${c.here ? html`<hearth-here data-hass .config=${c}></hearth-here>` : nothing}
-        ${c.cameras.length ? html`<hearth-cams data-hass .config=${c} ?still=${open}></hearth-cams>` : nothing}
-        <div class="rooms">${c.rooms.map((r) => html`<hearth-tile data-hass .room=${r} .config=${c}></hearth-tile>`)}</div>
-      </main>${c.running.length ? html`<hearth-strip data-hass .config=${c}></hearth-strip>` : nothing}<hearth-nav data-hass .config=${c} .current=${open ? this.stack[0] : undefined}></hearth-nav>`;
+    switch (i.path) {
+      case "calendar": return c.calendars.length ? html`<hearth-agenda data-hass .config=${c}></hearth-agenda>` : nothing;
+      case "here": return c.here ? html`<hearth-here data-hass .config=${c}></hearth-here>` : nothing;
+      case "cameras": return c.cameras.length ? html`<hearth-cams data-hass .config=${c} ?still=${open}></hearth-cams>` : nothing;
+      default: return html`<hearth-entry data-hass .item=${i} .config=${c}></hearth-entry>`;
+    }
   }
   private sheet(path: string) {
     const h = this.hass, c = this.config, [kind, ref] = [path.slice(0, path.indexOf("/")), path.slice(path.indexOf("/") + 1)];
     const link = c.links[kind === "page" ? ref : path];
     return html`<header>${this.stack.length > 1 ? html`<button type="button" class="key back" aria-label=${t("Zurück")} @click=${this.back}>${icon("chevron-left")}</button>` : nothing}
-        <h2 id="title" tabindex="-1">${kind === "room" ? h.areas[ref]?.name ?? ref : kind === "page" ? t(this.page_name(ref)) : kind === "battery" ? battery_name(h, ref) : kind === "camera" ? t("Kameras") : name_of(h, ref, c)}</h2>
+        <h2 id="title" tabindex="-1">${kind === "room" ? h.areas[ref]?.name ?? ref : kind === "page" ? t(board_of(c).pages[ref]?.name ?? ref) : kind === "battery" ? battery_name(h, ref) : kind === "camera" ? t("Kameras") : name_of(h, ref, c)}</h2>
         ${link ? html`<a class="app" href=${link.url} target="_blank" rel="noopener">${icon(link.icon)}${link.name}</a>` : nothing}
         <button type="button" class="key" aria-label=${t("Schließen")} @click=${this.close}>${icon("close")}</button></header>
       <div class="body">${keyed(path, this.content(kind, ref))}</div>`;
@@ -160,17 +182,18 @@ export class HearthPage extends HearthElement {
       case "room": return html`<hearth-room data-hass .room=${c.rooms.find((r) => r.area === ref) ?? { area: ref }} .config=${c}></hearth-room>`;
       case "page": return this.page(ref);
       case "camera": return html`<hearth-cameras data-hass .entity=${ref} .config=${c}></hearth-cameras>`;
-      case "battery": return html`<hearth-battery data-hass .entity=${ref}></hearth-battery>`;
+      case "battery": return html`<hearth-battery data-hass .entity=${ref} .config=${c}></hearth-battery>`;
       default: return html`<hearth-device data-hass .entity=${ref} .config=${c}></hearth-device>`;
     }
   }
   private page(name: string) {
-    const c = this.config;
+    const c = this.config, { blocks } = board_of(c).pages[name] ?? {};
+    if (blocks) return html`<hearth-blocks data-hass .blocks=${blocks} .config=${c}></hearth-blocks>`;
     switch (name) {
       case "week": return html`<hearth-week data-hass .config=${c}></hearth-week>`;
       case "energy": return html`<hearth-energy data-hass .config=${c}></hearth-energy>`;
-      case "map": return c.map ? html`<hearth-map data-hass .config=${c}></hearth-map>` : html`<p>${t("Für die Karte fehlt „map“ in der Einstellung.")}</p>`;
-      case "parcels": return c.parcels ? html`<hearth-parcels data-hass .config=${c}></hearth-parcels>` : html`<p>${t("Für Pakete fehlt „parcels“ in der Einstellung der Karte.")}</p>`;
+      case "map": return html`<p>${t("Für die Karte fehlt „map“ in der Einstellung.")}</p>`;
+      case "parcels": return html`<p>${t("Für Pakete fehlt „parcels“ in der Einstellung der Karte.")}</p>`;
       case "shop": return c.shopping ? html`<hearth-list data-hass .entity=${c.shopping}></hearth-list>` : html`<p>${t("Für den Einkauf fehlt „shopping“ in der Einstellung der Karte.")}</p>`;
       case "timers": return c.timers.length ? html`<hearth-timers data-hass .lists=${c.timers}></hearth-timers>` : html`<p>${t("Für Timer fehlt „timers“ in der Einstellung der Karte.")}</p>`;
       case "agent": return html`<hearth-agent data-hass .config=${c}></hearth-agent>`;
@@ -178,7 +201,8 @@ export class HearthPage extends HearthElement {
       case "system": return html`<hearth-system data-hass .config=${c}></hearth-system>`;
       case "weather": return c.weather ? html`<hearth-weather data-hass .config=${c}></hearth-weather>` : html`<p>${t("Für das Wetter fehlt „weather“ in der Einstellung der Karte.")}</p>`;
       case "printer": return html`<p>${t("Die Druckerseite gibt es nur am Desktop.")}</p>`;
-      default: return html`<hearth-more data-hass .config=${c}></hearth-more>`;
+      case "more": return html`<hearth-more data-hass .config=${c}></hearth-more>`;
+      default: return html`<p>${t("Diese Seite hat noch keine Bausteine.")}</p>`;
     }
   }
 }

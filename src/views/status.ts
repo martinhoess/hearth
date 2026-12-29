@@ -6,28 +6,29 @@ import { icon } from "../base/icon.ts";
 import { line, line_css, line_parts, level } from "../blocks/line.ts";
 import { type Config, type Hass, lost, number, value_of } from "../base/ha.ts";
 import { memory } from "../base/memory.ts";
-import { LISTED, LOW, WEAK, batteries_of, battery_ids, battery_notes, battery_of, offline_devices } from "../base/problems.ts";
+import { batteries_of, battery_ids, battery_notes, battery_of, offline_devices } from "../base/problems.ts";
 
-const color = (p: number) => (p < LOW ? "bad" : p < WEAK ? "warn" : "good");
-const symbol = (p: number) => (p < LOW ? "battery-alert" : p < WEAK ? "battery-30" : p < 70 ? "battery-60" : "battery");
+type Levels = Config["battery_levels"];
+const color = (p: number, l: Levels) => (p < l.empty ? "bad" : p < l.weak ? "warn" : "good");
+const symbol = (p: number, l: Levels) => (p < l.empty ? "battery-alert" : p < l.weak ? "battery-30" : p < 70 ? "battery-60" : "battery");
 
-/** Batterien unter 50 %, die schwächste oben, die übrigen auf Knopfdruck. */
+/** Schwache Batterien, die schwächste oben, die übrigen auf Knopfdruck. */
 export class HearthBatteries extends HearthElement {
   static override properties = { config: { attribute: false } };
   declare config: Config;
   protected override watched() { return battery_ids(this.hass, this.config); }
   static override styles = [shared, line_css, css`.all { justify-content: center; color: var(--h-soft); font-size: var(--h-s); }`];
   protected override render() {
-    const all = batteries_of(this.hass, this.config), low = all.filter((b) => b.level < LISTED), rest = all.length - low.length;
-    return html`<div class="stack">${(memory.all_batteries ? all : low).map((b) => html`<button type="button" class="line" style="--c:var(--h-${color(b.level)})" @click=${() => this.open("battery/" + b.id)}>${line_parts({ icon: symbol(b.level), name: b.name, extra: level(b.level), value: b.level, unit: "%" })}</button>`)}
+    const l = this.config.battery_levels, all = batteries_of(this.hass, this.config), low = all.filter((b) => b.level < l.listed), rest = all.length - low.length;
+    return html`<div class="stack">${(memory.all_batteries ? all : low).map((b) => html`<button type="button" class="line" style="--c:var(--h-${color(b.level, l)})" @click=${() => this.open("battery/" + b.id)}>${line_parts({ icon: symbol(b.level, l), name: b.name, extra: level(b.level), value: b.level, unit: "%" })}</button>`)}
       ${all.length ? nothing : html`<p class="none">${t("Keine Batterie trägt das Label „{}“.", this.config.battery_label)}</p>`}
-      ${rest ? html`<button type="button" class="line all" @click=${() => { memory.all_batteries = !memory.all_batteries; this.requestUpdate(); }}>${memory.all_batteries ? t("Nur unter {} zeigen", percent_text(LISTED)) : low.length ? t("{} weitere ab {}", rest, percent_text(LISTED)) : t("Alle {} ab {}", rest, percent_text(LISTED))}</button>` : nothing}</div>`;
+      ${rest ? html`<button type="button" class="line all" @click=${() => { memory.all_batteries = !memory.all_batteries; this.requestUpdate(); }}>${memory.all_batteries ? t("Nur unter {} zeigen", percent_text(l.listed)) : low.length ? t("{} weitere ab {}", rest, percent_text(l.listed)) : t("Alle {} ab {}", rest, percent_text(l.listed))}</button>` : nothing}</div>`;
   }
 }
 /** Eine Batterie: Stand, Typ, letzter Wechsel, Knopf „gewechselt“. */
 export class HearthBattery extends HearthElement {
-  static override properties = { entity: {}, done: { state: true } };
-  declare entity: string; declare done: boolean; private arm = new Arm(this);
+  static override properties = { entity: {}, config: { attribute: false }, done: { state: true } };
+  declare entity: string; declare config: Config; declare done: boolean; private arm = new Arm(this);
   constructor() { super(); this.done = false; }
   protected override watched() { return [this.entity]; }
   static override styles = [shared, line_css, css`
@@ -37,7 +38,7 @@ export class HearthBattery extends HearthElement {
   `];
   protected override render() {
     const h = this.hass, b = battery_of(h.states[this.entity]), n = battery_notes(h, this.entity), device_id = h.entities[this.entity]?.device_id, d = n?.replaced, armed = this.arm.is("swap");
-    return html`<div class="stack"><div class="big" style="--c:var(--h-${b === undefined ? "soft" : color(b)})"><b>${b === undefined ? t("unbekannt") : percent_text(b)}</b>${level(b ?? 0)}</div>
+    return html`<div class="stack"><div class="big" style="--c:var(--h-${b === undefined ? "soft" : color(b, this.config.battery_levels)})"><b>${b === undefined ? t("unbekannt") : percent_text(b)}</b>${level(b ?? 0)}</div>
       ${n ? html`${line({ icon: "battery", name: t("Batterie"), value: n.type ?? t("unbekannt") })}${line({ icon: "calendar", name: t("Gewechselt"), value: d ? String(d.getMonth() + 1).padStart(2, "0") + "/" + String(d.getFullYear()).slice(2) : t("unbekannt") })}
         ${this.done ? line({ icon: "check", name: t("Wechsel eingetragen"), color: "good" }) : html`<button type="button" class="swap ${armed ? "armed" : ""}" @click=${() => this.arm.press("swap", true, async () => { this.done = await h.callService("battery_notes", "set_battery_replaced", { device_id }).then(() => true, () => false); })}>${icon(armed ? "lock-open-variant" : "battery-sync")}${armed ? t("Wirklich gewechselt?") : t("Batterie gewechselt")}</button>`}` : nothing}</div>`;
   }
