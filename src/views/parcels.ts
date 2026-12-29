@@ -13,7 +13,7 @@ export class HearthParcels extends HearthElement {
   /** Derselbe Fahrer ergibt dasselbe Objekt, sonst baute die Karte bei jedem Zeichnen neu. */
   private map(driver: string) {
     if (this.card && driver === this.of) return this.card; this.of = driver;
-    return (this.card = { type: "map", theme_mode: "dark", hours_to_show: 0, auto_fit: true, entities: [{ entity: "zone.home" }, { entity: driver, name: t("Fahrer"), color: getComputedStyle(this).getPropertyValue("--h-light").trim() }] });
+    return (this.card = { type: "map", theme_mode: "dark", hours_to_show: 0, auto_fit: true, fit_zones: true, entities: [{ entity: "zone.home" }, { entity: driver, label_mode: "icon", color: getComputedStyle(this).getPropertyValue("--h-light").trim() }] });
   }
   static override styles = [shared, line_css, css`
     hearth-embed { block-size: min(46vh, 380px); border-radius: var(--h-r-card); overflow: hidden; }
