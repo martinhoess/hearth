@@ -33,7 +33,7 @@ const FIRST: Partial<Record<Place, string[]>> = { home: ["calendar", "here", "ca
 /** Alle Teile in Bausteinen, auch in Reihen. */
 export const parts_in = (list: Block[] = []): string[] => list.flatMap((b) => [...(b.part ? [b.part] : []), ...parts_in(b.row)]);
 const KINDS = ["map", "text", "list", "devices", "card", "part", "row"];
-export const PALETTE = ["light", "heat", "cool", "good", "bad", "warn", "plum", "soft", "ink"];
+export const PALETTE = ["light", "lamp", "heat", "cool", "good", "bad", "warn", "plum", "soft", "ink"];
 
 /** Zahlen, die hearth selbst kennt. Sie hängen an Labels und Geräten und wären als Template lang. */
 export const NUMBERS: Record<string, (h: Hass, c: Config) => number> = {

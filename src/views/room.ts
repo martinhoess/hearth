@@ -33,7 +33,7 @@ export class HearthRoom extends HearthElement {
     return html`<div class="stack">
       ${a.temperature_entity_id ? html`<hearth-chart style="--c:var(--h-${tone})" .values=${this.day} unit=${temp?.attributes.unit_of_measurement ?? "°C"} .corner=${f ? 72 : 48}><div class="values"><b style="color:var(--h-${tone})">${degrees(temp) || "–"}</b>
         ${f ? html`<span class=${is_damp(this.room, f, this.config) ? "damp" : ""}>${percent(f)}</span>` : nothing}</div></hearth-chart>` : nothing}
-      ${light ? html`<hearth-slider tall style="--c:var(--h-light)" icon="ceiling-light" label=${t("Helligkeit, ganz links ist aus")} .value=${is_on(l) ? Math.round((l!.attributes.brightness ?? 255) / 2.55) : 0} ?disabled=${lost(l)}
+      ${light ? html`<hearth-slider tall style="--c:var(--h-lamp)" icon="ceiling-light" label=${t("Helligkeit, ganz links ist aus")} .value=${is_on(l) ? Math.round((l!.attributes.brightness ?? 255) / 2.55) : 0} ?disabled=${lost(l)}
         @commit=${(e: CustomEvent<number>) => (e.detail ? this.call(light, "light.turn_on", { brightness_pct: e.detail }) : this.call(light, "light.turn_off"))}></hearth-slider>` : nothing}
       ${[...groups].map(([name, ids]) => html`<h3>${name}</h3>${ids.map((id) => html`<hearth-row data-hass .entity=${id} .config=${this.config}></hearth-row>`)}`)}
       ${[...values].map(([name, ids]) => html`<h3>${name}</h3>${ids.map((id) => this.value(id))}`)}

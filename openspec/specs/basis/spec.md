@@ -84,6 +84,10 @@ Jede benannte Farbe und beide Eckenradien SHALL zuerst aus `hearth-…` im Theme
 - **WHEN** das Theme `hearth-card` und `hearth-heat` nennt
 - **THEN** ändern sich Kacheln und warme Temperaturen, ohne Theme sieht alles aus wie vorher (Beleg: `tools/browser.py`, „Theme und Grenzwerte“)
 
+#### Scenario: Lampen
+- **WHEN** eine Lampe an ist
+- **THEN** ist ihr Balken in der Farbe `lamp` so kräftig wie der im Laufbalken (`hearth-fill`) und die Schrift darauf heller (Beleg: `tools/browser.py`, „Lampe: kräftiger Balken“)
+
 #### Scenario: Theme nur für eine Ansicht
 - **WHEN** eine einzelne Karte in einer solchen Ansicht angetippt wird
 - **THEN** hat das Pop-up dieselben Farben (Beleg: `tools/browser.py`, „Theme nur für die Ansicht“)

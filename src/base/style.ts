@@ -6,6 +6,7 @@ export const tokens = css`
     --h-ground: var(--hearth-ground, #0e0c0a); --h-bar: var(--hearth-bar, #151310); --h-sheet: var(--hearth-sheet, #131110); --h-card: var(--hearth-card, #262320); --h-raised: var(--hearth-raised, #322e29); --h-high: var(--hearth-high, #403b34); --h-hover: var(--hearth-hover, #2a2723);
     --h-ink: var(--hearth-ink, #ece7dd); --h-soft: var(--hearth-soft, #a89f92); --h-line: var(--hearth-line, #37322c); --h-on-light: var(--hearth-on-light, #1a1815);
     --h-light: var(--hearth-light, #e6c07a); --h-heat: var(--hearth-heat, #e59a62); --h-cool: var(--hearth-cool, #8fb0d6); --h-good: var(--hearth-good, #9dbd90); --h-bad: var(--hearth-bad, #e2806f); --h-warn: var(--hearth-warn, #e6c07a); --h-plum: var(--hearth-plum, #b9a2d8);
+    --h-lamp: var(--hearth-lamp, var(--hearth-light, #ffc04a)); --h-fill: var(--hearth-fill, 38%);  /* Balken der Lampen und des Laufbalkens gleich kräftig */
     --h-r-card: var(--hearth-radius, 14px); --h-r-btn: var(--hearth-radius-button, 10px); --h-xs: .78125rem; --h-s: .90625rem; --h-m: 1rem; --h-l: 1.3125rem; --h-xl: 1.75rem;
     --h-row: 56px;  /* Laufbalken, Termine, Räume und alles auf der Geräteseite gleich hoch */
     --h-quick: .12s; --h-move: .26s;
@@ -22,7 +23,7 @@ export const themed = css`
     --h-hover: var(--hearth-hover, color-mix(in srgb, var(--h-ink) 4%, var(--h-card))); --h-raised: var(--hearth-raised, color-mix(in srgb, var(--h-ink) 8%, var(--h-card))); --h-high: var(--hearth-high, color-mix(in srgb, var(--h-ink) 16%, var(--h-card))); --h-r-card: var(--hearth-radius, var(--ha-card-border-radius, 12px));
   }
   :host([look="theme"][light]) {
-    --h-light: var(--hearth-light, #8a5d00); --h-heat: var(--hearth-heat, #a8500f); --h-cool: var(--hearth-cool, #2f629c); --h-good: var(--hearth-good, #3d6f2d); --h-bad: var(--hearth-bad, #b3402c); --h-warn: var(--hearth-warn, #8a5d00); --h-plum: var(--hearth-plum, #6c4aa0); --h-on-light: var(--hearth-on-light, #fff); --h-on-bad: var(--hearth-on-bad, #fff); --h-knob: var(--hearth-knob, #fff); --h-grip: var(--hearth-grip, var(--h-ink)); --h-bright: var(--hearth-bright, 0); color-scheme: var(--hearth-scheme, light);
+    --h-light: var(--hearth-light, #8a5d00); --h-heat: var(--hearth-heat, #a8500f); --h-cool: var(--hearth-cool, #2f629c); --h-good: var(--hearth-good, #3d6f2d); --h-bad: var(--hearth-bad, #b3402c); --h-warn: var(--hearth-warn, #8a5d00); --h-plum: var(--hearth-plum, #6c4aa0); --h-lamp: var(--hearth-lamp, var(--h-light)); --h-fill: var(--hearth-fill, 20%); --h-on-light: var(--hearth-on-light, #fff); --h-on-bad: var(--hearth-on-bad, #fff); --h-knob: var(--hearth-knob, #fff); --h-grip: var(--hearth-grip, var(--h-ink)); --h-bright: var(--hearth-bright, 0); color-scheme: var(--hearth-scheme, light);
   }
 `;
 export const shared = css`

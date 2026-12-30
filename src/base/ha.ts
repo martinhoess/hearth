@@ -25,7 +25,7 @@ export interface Hass {
  * `power`: Sensor für die Leistung auf der Geräteseite, wenn er an einem anderen Gerät hängt. `low`: Messwert, unter dem ein Sensor auffällt. `high`: ab da leuchtet er im Raumkasten. `months`: erster und letzter Monat, in dem ihn der Raumkasten zeigt, auch über Neujahr.
  */
 export interface Option { active?: string; icon?: string; color?: Color; name?: string; short?: string; group?: string; confirm?: "off" | "always"; labels?: Record<string, string>; verbs?: [string, string]; workday?: string[]; timer?: Timer; power?: string; low?: number; high?: number; months?: [number, number] }
-export type Color = "light" | "heat" | "cool" | "good" | "bad" | "warn" | "plum";
+export type Color = "light" | "lamp" | "heat" | "cool" | "good" | "bad" | "warn" | "plum";
 /** `keys`: Knöpfe auf der Raumkarte am Desktop, höchstens fünf, `null` lässt einen Platz frei; ohne sie die ersten fünf Geräte. `head`: ein Knopf rechts im Kopf der Karte. */
 export interface Room { area: string; icon?: string; light?: string | false; devices?: string[]; keys?: (string | null)[]; head?: string; /** draußen ist hohe Feuchte kein Warnzeichen */ outdoor?: boolean }
 /** Eintrag im Laufbalken. `color`: auch als `#rrggbb`, damit er zu anderen Anzeigen passt. Läuft, wenn die Entität an ist oder in `states` steht, dort heißt `*x*` „enthält x“. `by_hand`: nicht, wenn eine Automation es eingeschaltet hat, die auf einen Zustand oder ein Ereignis reagiert (Uhrzeit und Start von HA vermerkt HA nicht, und nach einem Neustart ist die Herkunft vergessen). `left`: Restzeit, `until`: Zeitpunkt, sonst zählt `ends_at` der Entität, `progress`: Prozent, `phase`: was es gerade tut, `labels`: eigene Wörter dafür, ein leeres blendet die Phase aus. `open`: Pop-up. `url`: öffnet stattdessen eine andere App oder Seite. Statt etwas zu öffnen, drückt ein Tipp mit `press` diese Taste, mit `cancel` bricht der zweite Tipp den nächsten Timer dieser timer_list ab, bei mehreren den nächsten aus allen; sind alle leer, läuft nichts. */
@@ -73,7 +73,7 @@ export const is_active = (h: Hass, id: string, o?: Option) => is_on(h.states[id]
 export const is_damp = (room: Room, s?: State, c?: Config) => !room.outdoor && !lost(s) && +s!.state > limit(c, "damp");
 export const area_of = (h: Hass, id: string) => h.entities[id]?.area_id ?? h.devices[h.entities[id]?.device_id ?? ""]?.area_id ?? null;
 
-const COLOR: Record<string, Color> = { light: "light", climate: "heat", fan: "cool" };
+const COLOR: Record<string, Color> = { light: "lamp", climate: "heat", fan: "cool" };
 export const color_of = (id: string, o?: Option): Color => o?.color ?? COLOR[domain(id)] ?? "good";
 export const group_of = (id: string, o?: Option) => o?.group ?? (["climate", "fan"].includes(domain(id)) ? t("Klima") : domain(id) === "sensor" ? t("Werte") : t("Geräte"));
 

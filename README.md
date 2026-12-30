@@ -127,7 +127,7 @@ options:                      # per device, and also the order inside a room
 
 | Option | Meaning |
 |---|---|
-| `icon`, `color`, `name` | replace what Home Assistant says. Colors: `light`, `heat`, `cool`, `good`, `bad`, `warn`, `plum` |
+| `icon`, `color`, `name` | replace what Home Assistant says. Colors: `light`, `lamp`, `heat`, `cool`, `good`, `bad`, `warn`, `plum` |
 | `short` | name on the narrow buttons of the room box |
 | `group` | heading on the room page |
 | `labels` | names for the modes of a fan or thermostat |
@@ -316,6 +316,8 @@ Hearth:
   hearth-soft: "#a89f92"
   hearth-line: "#37322c"
   hearth-light: "#e6c07a"     # the colors with a name in the configuration
+  hearth-lamp: "#ffc04a"      # lamps that are on, without it hearth-light
+  hearth-fill: 38%            # how strong the bars of the lamps and of what is running are, 20% on a light card
   hearth-heat: "#e59a62"
   hearth-cool: "#8fb0d6"
   hearth-good: "#9dbd90"

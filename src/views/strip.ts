@@ -18,7 +18,7 @@ export class HearthStrip extends HearthElement {
     :host([column]) { block-size: calc(3 * 50px + 16px); --h-row: 50px; } :host([column]) div { flex-direction: column; } :host([column]) .run { flex: none; inline-size: 100%; } :host([column]) .tight span { display: block; }
     .run { position: relative; flex: 1 1 0; display: flex; align-items: center; gap: 9px; block-size: var(--h-row); padding-inline: 12px; border-radius: var(--h-r-card); background: var(--h-card); overflow: hidden; text-align: start; color: inherit; text-decoration: none; }
     .run > * { position: relative; }
-    .run > i { position: absolute; inset-block: 0; inset-inline-start: 0; background: color-mix(in srgb, var(--c) 38%, transparent); }
+    .run > i { position: absolute; inset-block: 0; inset-inline-start: 0; background: color-mix(in srgb, var(--c) var(--h-fill), transparent); }
     ha-icon { color: oklch(from var(--c) max(l, var(--h-bright, .65)) c h); }  /* ein dunkles Lila wäre auf der Karte kaum zu sehen */
     span { font-size: var(--h-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: var(--h-xs); line-height: 1.3; color: color-mix(in srgb, currentColor 90%, transparent); } span:has(small) { line-height: 1.3; }
