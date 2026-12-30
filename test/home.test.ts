@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { config, make_hass } from "./fixture.ts";
-import { phase_in, phase_text, in_season, done_percent, flow_of, is_workday, key_shown, left_text, rest_text, running_now } from "../src/base/home.ts";
+import { phase_in, phase_text, in_season, done_percent, flow_of, is_workday, key_shown, left_text, rest_text, running_now, since_text } from "../src/base/home.ts";
 import { by_day, day_name, load_week, on_day, ranked_day, relevant, to_entry } from "../src/base/calendar.ts";
 import { ticks } from "../src/base/chart.ts";
 
@@ -19,6 +19,12 @@ test("Laufbalken füllt sich: eigener Fortschritt, Timer, Restzeit", () => {
   assert.equal(done({ until: "b" }, { ...s("2026-01-01T10:20:00+00:00"), last_changed: from }), 75); assert.equal(done({ press: "button.x" }), 100);
   assert.equal(done({ left: "b" }, s("5", "minutes"), { ...s("on"), last_changed: from }), 75); assert.equal(done({ left: "b" }, s("unknown", "min"), { ...s("on"), last_changed: from }), 0);
   assert.equal(done({ progress: "b" }, s("58")), 58); assert.equal(done({ progress: "b" }), 0); assert.equal(done({}), 0); assert.equal(done({ alarm: true }), 100);
+});
+test("Laufbalken zählt hoch, wenn kein Ende bekannt ist", () => {
+  const now = Date.parse("2026-01-01T10:15:00Z"), since = (last_changed: string | undefined, more: object = { count_up: true }, b = s("unknown", "min")) => since_text({ a: { ...s("on"), last_changed }, b }, { entity: "a", name: "", icon: "", ...more }, now);
+  assert.equal(since("2026-01-01T10:14:20+00:00"), "40 s"); assert.equal(since("2026-01-01T10:14:00+00:00"), "1 min"); assert.equal(since("2026-01-01T10:02:01+00:00"), "12 min"); assert.equal(since("2026-01-01T09:10:00+00:00"), "1:05 h");
+  assert.equal(since("2026-01-01T10:15:03+00:00"), "0 s", "Uhr des Telefons geht nach"); assert.equal(since(undefined), ""); assert.equal(since("2026-01-01T10:02:00+00:00", {}), "", "nur auf Wunsch");
+  assert.equal(since("2026-01-01T10:02:00+00:00", { count_up: true, left: "b" }, s("5", "min")), "", "die Restzeit geht vor"); assert.equal(since("2026-01-01T10:02:00+00:00", { count_up: true, left: "b" }), "13 min");
 });
 test("Laufbalken: nur Laufendes, Meldung verdrängt alles", () => {
   const h = make_hass(), names = () => running_now(h, config.running).map((r) => r.name), set = (id: string, v: string) => { h.states[id] = { ...h.states[id], state: v }; };

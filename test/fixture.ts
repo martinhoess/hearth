@@ -1,7 +1,7 @@
 /** Erfundenes Haus. Keine echten Namen, das Repo soll öffentlich werden können. */
 import { type Config, type Entity, type Hass, type State, DEFAULTS } from "../src/base/ha.ts";
 
-export function make_hass(log: unknown[] = []): Hass & { set(id: string, state: string, attributes?: object): void; onchange?: (h: Hass) => void; refuse?: boolean; slow?: number } {
+export function make_hass(log: unknown[] = []): Hass & { set(id: string, state: string, attributes?: object, since?: number): void; onchange?: (h: Hass) => void; refuse?: boolean; slow?: number } {
   const states: Record<string, State> = {}, entities: Record<string, Entity> = {}, devices: Record<string, { area_id: string; labels?: string[]; name?: string }> = {};
   const add = (id: string, area: string, state: string, attributes: object = {}, e: Partial<Entity> = {}) => {
     const device_id = e.device_id ?? "dev_" + id; devices[device_id] ??= { area_id: area };
@@ -92,8 +92,8 @@ export function make_hass(log: unknown[] = []): Hass & { set(id: string, state: 
       if (d + s === "run_timerextend" && states_of(this)[id].state === "off") this.set(id, "on");
     },
     /** Wie HA: neues hass-Objekt, neues Zustandsobjekt nur für die geänderte Entität. */
-    set(id: string, state: string, attributes: object = {}) {
-      const cur = states_of(this)[id]; current = { ...current, states: { ...current.states, [id]: { entity_id: id, state, attributes: { ...cur?.attributes, ...attributes } } } };
+    set(id: string, state: string, attributes: object = {}, since = Date.now()) {
+      const cur = states_of(this)[id]; current = { ...current, states: { ...current.states, [id]: { entity_id: id, state, attributes: { ...cur?.attributes, ...attributes }, last_changed: cur?.state === state ? cur.last_changed : new Date(since).toISOString() } } };
       hass.onchange?.(current);
     },
   };

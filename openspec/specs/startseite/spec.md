@@ -38,6 +38,10 @@ Die Startseite SHALL fest über der Leiste zeigen, was gerade läuft, auch beim 
 - **WHEN** ein Gerät mit 42 Minuten Rest läuft
 - **THEN** steht dort „0:42“, gleich ob die Einheit Minuten oder Stunden ist (Beleg: `test/home.test.ts`, „Restzeit“)
 
+#### Scenario: Kein Ende bekannt
+- **WHEN** ein Eintrag mit `count_up` läuft und weder Restzeit noch Ende nennt, etwa eine Mikrowelle an einer Messsteckdose
+- **THEN** steht dort „seit 40 s“ oder „seit 12 min“ und zählt weiter, der Balken bleibt leer und der Eintrag hinter allen mit Restzeit; ohne `count_up` steht dort keine Zeit (Beleg: `tools/browser.py`, „zählt hoch“; `test/home.test.ts`, „zählt hoch“)
+
 #### Scenario: Ende am Gerät selbst
 - **WHEN** `until` nichts nennt, das Gerät aber ein eigenes Ende in `ends_at` hat
 - **THEN** kommen Restzeit, Füllung und Reihenfolge von dort (Beleg: `test/home.test.ts`, „eigenes Ende“)

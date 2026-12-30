@@ -1,5 +1,6 @@
 /** Regeln der Startseite. Rein und ohne DOM. */
 import { digits_of } from "./text.ts";
+import { run_text } from "./scale.ts";
 import { LIMITS, type Hass, type Option, type Running, type State, ends_of, is_on, lost } from "./ha.ts";
 
 const MINUTES: Record<string, number> = { h: 60, min: 1, minutes: 1, s: 1 / 60 };
@@ -17,6 +18,12 @@ function end_at(states: Hass["states"], r: Running, now: number): number {
 }
 /** Restzeit eines Eintrags im Laufbalken. */
 export const rest_text = (states: Hass["states"], r: Running, now = Date.now()): string => minutes_text((end_at(states, r, now) - now) / 6e4);
+
+/** Wie lange ein Eintrag mit `count_up` schon läuft: „40 s“, „12 min“, „1:05 h“. Leer ohne `count_up` oder solange ein Ende bekannt ist. */
+export function since_text(states: Hass["states"], r: Running, now = Date.now()): string {
+  const from = Date.parse(states[r.entity]?.last_changed ?? ""); if (!r.count_up || !(from > 0) || rest_text(states, r, now)) return "";
+  const s = Math.max(0, Math.floor((now - from) / 1000)); return s < 60 ? s + " s" : run_text(Math.floor(s / 60));
+}
 
 /** Füllung des Laufbalkens in Prozent. Ohne eigenen Fortschritt aus Anfang und Ende: run_timer nennt beides (`started_at`), sonst zählt, seit wann das Ende feststeht oder das Gerät läuft. 0, wenn etwas davon fehlt. */
 export function done_percent(states: Hass["states"], r: Running, now = Date.now()): number {
