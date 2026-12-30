@@ -47,7 +47,7 @@ and the rail stays usable while one is open.
 - **Drag the timeline to any moment of the day.** Near an alert it snaps to the alert, in a gap it jumps to the next recording.
   The live view stays in the corner.
 - **The part on the printer page comes from the print file** that the Bambu Lab integration keeps, and grows with the current layer.
-  Drag to turn it, click the camera to swap both.
+  Drag to turn it, scroll or pinch to zoom, double-click for the whole part, click the camera to swap both. The phone has the same page.
 
 ## Installation
 
@@ -93,7 +93,7 @@ All of these are optional. Without them the matching part simply does not appear
 | [Run Timer](https://github.com/martinhoess/run_timer) | turn off in 30 minutes, turn on in 2 hours, for every device that has an entry |
 | [Confirm Switch](https://github.com/martinhoess/confirm_switch) | shows when a switch with a run time turns itself off |
 | [Frigate](https://github.com/blakeblackshear/frigate-hass-integration) | clips, filters by person, vehicle, doorbell or motion, and a dot on cameras with alerts you have not seen |
-| [Bambu Lab](https://github.com/greghesp/ha-bambulab) | the printer page on the desktop. The 3D view needs its print cache, set it to at least one file |
+| [Bambu Lab](https://github.com/greghesp/ha-bambulab) | the printer page. The 3D view needs its print cache, set it to at least one file |
 | [Battery Notes](https://github.com/andrew-codechimp/HA-Battery-Notes) | battery type, date of the last replacement, and a button to record a new one |
 
 ## Configuration
@@ -145,7 +145,7 @@ options:                      # per device, and also the order inside a room
 ```yaml
 running:                      # at most three, shortest time left first
   - { entity: binary_sensor.washer_running, name: Washer, icon: washing-machine, left: sensor.washer_left, progress: sensor.washer_progress, open: room/bathroom }
-  - { entity: sensor.printer, states: [running], name: 3D print, icon: printer-3d, left: sensor.printer_left, open: room/office }
+  - { entity: sensor.printer, states: [running], name: 3D print, icon: printer-3d, left: sensor.printer_left, phase: sensor.printer_stage, open: page/printer, room: office }     # opens its page, "room" keeps its phase on the tile of the office
   - { entity: sensor.speaker_next_timer, until: sensor.speaker_next_timer, cancel: timer_list.speaker, name: Timer, icon: timer-outline }
   - { entity: binary_sensor.speaker_ringing, press: button.speaker_stop, name: Timer, icon: timer-alert, color: warn }
   - { entity: binary_sensor.leak, name: Water leak, icon: water-alert, alarm: true, open: room/bathroom }
@@ -176,6 +176,7 @@ The desktop picks four events a day the same way and shows them by time. A numbe
 | `phase` | sensor that says what the device is doing, such as rinsing. It shows in the bar, on the tile of the room the entry opens, and in the row of the device whose `active` is the same entity |
 | `labels` | your words for the phases, `{ Dry: Drying }`. An empty one hides the phase |
 | `open` | what a tap opens: `room/<area>`, `device/<entity>` or `page/<name>` |
+| `room` | area whose tile shows the phase, needed when `open` is not a room |
 | `url` | a tap opens this address instead, for example another app |
 | `press` | a tap presses this button instead. A link to `…#press/button.speaker_stop` does the same, for example from a notification |
 | `cancel` | the second tap cancels the next timer of this `timer_list`. With several lists, `[timer_list.a, timer_list.b]`, it takes the next one of all, and one that is offline does not matter |
@@ -196,7 +197,7 @@ rooms:
 home: { name: Home, icon: home, keys: [switch.all_lights] }     # a card for the whole house
 weather: { entity: weather.home, sensor: sensor.garden_temperature }     # forecast, and your own sensor for the current value
 motion: { camera.door: binary_sensor.door_motion }     # this camera runs live while the sensor is on, and 30 seconds longer, on the phone too
-printer:
+printer:                      # the phone page takes this key too
   entity: sensor.printer_print_status     # any entity of the printer, hearth finds the others
   camera: camera.printer
   power: sensor.printer_power

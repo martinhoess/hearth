@@ -54,7 +54,7 @@ export const is_ready = (c: Config, page: string, pages: Record<string, Page>) =
 
 function standard(c: Config, pages: Record<string, Page>): Record<Place, Entry[]> {
   const ready = (...list: string[]) => list.filter((p) => is_ready(c, p, pages));
-  return { bar: c.desk ? ready("shop", "agent", "map", "parcels", "printer", "batteries", "system", "more") : ["energy", "shop", "agent", "more"], more: c.desk ? [] : ready("timers", "batteries", "system", "map", "parcels"),
+  return { bar: c.desk ? ready("shop", "agent", "map", "parcels", "printer", "batteries", "system", "more") : ["energy", "shop", "agent", "more"], more: c.desk ? [] : ready("timers", "batteries", "system", "map", "parcels", "printer"),
     home: ["calendar", "here", "cameras", "rooms"], column: ["calendar", ...c.column.filter((a) => c.rooms.some((r) => r.area === a)).map((a) => "room/" + a), "power", "running"], main: ["cameras", "house", "rooms", "sky"] };
 }
 

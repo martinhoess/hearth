@@ -49,5 +49,5 @@ export function draw_view(c: Config, path: string, { still = false }: Around = {
   const page = board_of(c).pages[ref], view = VIEWS[ref], look = view && look_of(c, view), say = (text: string) => html`<p>${text}</p>`;
   if (page?.blocks) return make({ tag: "hearth-blocks" }, c, "", { props: { blocks: page.blocks, still } });
   if (!view) return say(t("Diese Seite hat noch keine Bausteine."));
-  return !look && view.desk ? say(t("Die Seite „{}“ gibt es nur am Desktop.", t(view.name))) : !has(c, view.needs) || !look ? say(t("Für „{}“ fehlt „{}“ in der Einstellung der Karte.", t(view.name), view.needs)) : make(look, c);
+  return !has(c, view.needs) || !look ? say(t("Für „{}“ fehlt „{}“ in der Einstellung der Karte.", t(view.name), view.needs)) : make(look, c);
 }

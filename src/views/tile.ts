@@ -3,7 +3,7 @@ import { HearthElement, Pending, Swipe } from "../base/element.ts";
 import { shared } from "../base/style.ts";
 import { t } from "../base/text.ts";
 import { icon, state_icon } from "../base/icon.ts";
-import { phase_in, phase_text, run_color } from "../base/home.ts";
+import { phase_in, phase_room, phase_text, run_color } from "../base/home.ts";
 import { type Config, type Room, color_of, degrees, is_active, is_damp, is_on, lost, percent, resolve_room, temperature_color } from "../base/ha.ts";
 
 /** Raumkachel: Lampe tippen schaltet, wischen dimmt, der Rest öffnet den Raum. Rechts, was gerade an ist. */
@@ -12,7 +12,7 @@ export class HearthTile extends HearthElement {
   declare room: Room; declare config: Config;
   private light?: string; private devices: string[] = [];
   private swipe = new Swipe(); private pending = new Pending(this); private start = 0; private level = 0; private usable = false;
-  protected override watched() { const a = this.hass.areas[this.room.area]; return [this.light, a?.temperature_entity_id, a?.humidity_entity_id, ...this.devices, ...this.devices.map((id) => this.config.options[id]?.active), ...this.config.running.flatMap((r) => (r.phase && r.open === "room/" + this.room.area ? [r.entity, r.phase] : []))].filter((x): x is string => !!x); }
+  protected override watched() { const a = this.hass.areas[this.room.area]; return [this.light, a?.temperature_entity_id, a?.humidity_entity_id, ...this.devices, ...this.devices.map((id) => this.config.options[id]?.active), ...this.config.running.flatMap((r) => (phase_room(r) === this.room.area ? [r.entity, r.phase] : []))].filter((x): x is string => !!x); }
   static override styles = [shared, css`
     .room { position: relative; block-size: var(--h-row); border-radius: var(--h-r-card); background: var(--h-card); overflow: hidden; display: flex; align-items: center; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
     .fill { position: absolute; inset-block: 0; inset-inline-start: 0; background: color-mix(in srgb, var(--h-light) 20%, transparent); }

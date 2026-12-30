@@ -7,7 +7,7 @@ import { icon } from "../base/icon.ts";
 import { clock, lost, name_of } from "../base/ha.ts";
 import { day_start } from "../base/calendar.ts";
 import { type Alarm, type Kind, type Segment, KINDS, alarm_text, kind_name, load_segments, minute_of, next_recorded, picture, time_at } from "../base/frigate.ts";
-import { CLOSEST, type View, WHOLE, moved, transform, zoomed } from "../base/view.ts";
+import { CLOSEST, type View, WHOLE, Wheel, moved, transform, zoomed } from "../base/view.ts";
 import { BACK, HearthCameras } from "./cameras.ts";
 import { stage_css } from "../blocks/stage.ts";
 import "./cams.ts";
@@ -55,14 +55,8 @@ export class HearthMonitor extends HearthCameras {
   private get stage() { return this.renderRoot.querySelector<HTMLElement>(".stage")!; }
   private sized = () => { this.full = !!(this.renderRoot as ShadowRoot).fullscreenElement; };
   private screen = () => { (this.full ? document.exitFullscreen() : this.stage.requestFullscreen()).catch(() => {}); };
-  private passed = 0;
-  /** Das Rad vergrößert an der Stelle des Zeigers. Beim ganzen Bild rollt es nach unten die Seite, und nach oben erst einmal bis zu deren Anfang. */
-  private wheel = (e: WheelEvent) => {
-    const pinch = e.ctrlKey, all = this.view.zoom === 1;
-    if (all && !pinch && !this.full && (e.deltaY > 0 || (this.parentElement?.scrollTop ?? 0) > 0 || Date.now() - this.passed < 300)) { this.passed = Date.now(); return; }
-    e.preventDefault(); const b = this.stage.getBoundingClientRect(), far = e.deltaY * (e.deltaMode ? 33 : 1);
-    this.view = zoomed(this.view, Math.exp(-far * (pinch ? 0.01 : 0.002)), (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height);
-  };
+  private roller = new Wheel();
+  private wheel = (e: WheelEvent) => { this.view = this.roller.turn(this.view, e, this.stage.getBoundingClientRect(), this.parentElement?.scrollTop ?? 0, this.full) ?? this.view; };
   /** Zieht den Ausschnitt. Der Klick danach darf die Aufnahme nicht anhalten. */
   private grab = (e: PointerEvent) => {
     if (this.view.zoom === 1 || e.button || !(e.target as Element).closest("video, .shot:not(.small)")) return;

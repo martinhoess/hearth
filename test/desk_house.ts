@@ -26,7 +26,7 @@ export function equip(h: any, log: unknown[] = [], warm = 0): Desk {
   add("camera.printer", "", "idle", { friendly_name: "Kamera Drucker", entity_picture: "cam.svg?token=p" }); add("sensor.printer_w", "", "112", { unit_of_measurement: "W" });
   const api = h.callApi.bind(h); h.files = [{ filename: "99-vase.gcode.3mf", path: "abc/prints/99-vase.gcode.3mf", size: 99, modified: "2026-06-18T11:00:00", printer_device_id: "dev_printer" }];
   h.callApi = async (method: string, path: string) => { if (path !== "bambu_lab/print_history") return api(method, path); log.push(path); return { files: h.files }; };
-  h.issues = []; h.heard = new Set(); h.ready = new Set();
+  h.issues = []; h.heard = new Set(); h.ready = h.connection.ready ?? new Set();
   h.callWS = async (m: any) => {
     if (m.type === "repairs/list_issues") { log.push(m.type); return { issues: h.issues.map((i: object) => ({ ...i })) }; }
     if (m.type === "auth/sign_path" && m.path.includes("/file_cache/")) { log.push(m.path); return { path: URL.createObjectURL(new Blob([make_zip([["Metadata/plate_1.gcode", tower()]])])) }; }
@@ -34,7 +34,7 @@ export function equip(h: any, log: unknown[] = [], warm = 0): Desk {
     if (m.type === "frigate/reviews/get") { const got = await ws(m), list = typeof got === "string" ? JSON.parse(got) : got; return list.map((r: any) => (r.id === "r3" ? { ...r, data: { ...r.data, metadata: { title: "Paket wird abgegeben", scene: "Ein Bote kommt von links, stellt ein Paket vor die Haustür und klingelt. Danach geht er zurück zu seinem Lieferwagen. Die Tür bleibt geschlossen, das Paket steht am Ende neben der Matte.", potential_threat_level: 0, other_concerns: null } } } : r)); }
     return ws(m);
   };
-  h.connection = { addEventListener: (_: string, f: () => void) => h.ready.add(f), removeEventListener: (_: string, f: () => void) => h.ready.delete(f), async subscribeMessage(f: (m: unknown) => void, m: any) {
+  h.connection = { ...h.connection, ready: h.ready, addEventListener(type: string, f: () => void) { this[type]?.add(f); }, removeEventListener(type: string, f: () => void) { this[type]?.delete(f); }, async subscribeMessage(f: (m: unknown) => void, m: any) {
     if (m.event_type === "repairs_issue_registry_updated") { const tell = () => f({}); h.heard.add(tell); return () => h.heard.delete(tell); }
     if (m.type !== "weather/subscribe_forecast") return sub(f, m);
     log.push(m.type); const me = { type: m.forecast_type as string, stop: false }; subs.push(me); const start = new Date(); start.setMinutes(0, 0, 0); const today = new Date(); today.setHours(1, 0, 0, 0);

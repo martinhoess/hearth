@@ -11,7 +11,7 @@ const show = (c: Config, place: "bar" | "more") => new Shelf().draw(h, c, board_
 
 test("Standard: Plätze wie bisher", () => {
   const phone = make(), desk = make({ desk: true, column: ["bath", "fehlt"], printer: { entity: "sensor.printer" } });
-  assert.equal(paths(phone, "bar"), "energy,shop,agent,more"); assert.equal(paths(phone, "more"), "timers,batteries,system,map,parcels"); assert.equal(paths(phone, "home"), "calendar,here,cameras,rooms");
+  assert.equal(paths(phone, "bar"), "energy,shop,agent,more"); assert.equal(paths(phone, "more"), "timers,batteries,system,map,parcels"); assert.equal(paths(make({ printer: { entity: "sensor.printer" } }), "more"), "timers,batteries,system,map,parcels,printer"); assert.equal(paths(phone, "home"), "calendar,here,cameras,rooms");
   assert.equal(paths(desk, "bar"), "shop,agent,map,parcels,printer,batteries,system,more"); assert.equal(paths(desk, "more"), ""); assert.equal(paths(desk, "column"), "calendar,room/bath,power,running"); assert.equal(paths(desk, "main"), "cameras,house,rooms,sky");
   assert.equal(paths(make({ desk: true, map: undefined, parcels: undefined, agent: undefined }), "bar"), "shop,batteries,system,more"); for (const c of [phone, desk]) { assert.deepEqual(board_of(c).wrong, []); assert.deepEqual(board_of(c).templates, []); }
 });

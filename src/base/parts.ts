@@ -39,7 +39,7 @@ export const VIEWS: Record<string, View> = {
   shop: { name: "Einkauf", icon: "cart-outline", needs: "shopping", count: "shopping", phone: { tag: "hearth-list", props: (c) => ({ entity: c.shopping }) } },
   agent: { name: "Agent", icon: "creation", needs: "agent", phone: { tag: "hearth-agent" } },
   map: { name: "Karte", icon: "map-outline", needs: "map" }, parcels: { name: "Pakete", icon: "package-variant-closed", needs: "parcels" },  // beide aus Bausteinen, siehe `pages_of` in layout.ts
-  printer: { name: "3D-Drucker", short: "3D-Druck", icon: "printer-3d", needs: "printer", desk: { tag: "hearth-printer" }, broad: true },
+  printer: { name: "3D-Drucker", short: "3D-Druck", icon: "printer-3d", needs: "printer", phone: { tag: "hearth-printer" }, broad: true },
   weather: { name: "Wetter", icon: "weather-partly-cloudy", needs: "weather", phone: { tag: "hearth-weather" } },
   week: { name: "Termine", icon: "calendar", needs: "calendars", phone: { tag: "hearth-week", props: (c) => ({ days: days_of(c, 7) }) }, desk: { tag: "hearth-days", attrs: ["full"], props: (c) => ({ full: true, days: days_of(c, 14) }) } },
   energy: { name: "Energie", icon: "lightning-bolt", needs: "energy", color: "grid", phone: { tag: "hearth-energy" } },

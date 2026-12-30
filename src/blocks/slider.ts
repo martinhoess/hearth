@@ -9,10 +9,10 @@ import { icon } from "../base/icon.ts";
  * 6 px breiten Griff zu. Das `input` darunter bleibt für Tastatur und VoiceOver.
  */
 export class HearthSlider extends LitElement {
-  static override properties = { value: { type: Number }, min: { type: Number }, max: { type: Number }, step: { type: Number }, label: {}, text: {}, icon: {}, unit: {}, tall: { type: Boolean }, disabled: { type: Boolean } };
-  declare value: number; declare min: number; declare max: number; declare step: number; declare label: string; /** Wert in Worten, wenn die Zahl allein nichts sagt */ declare text?: string; declare icon?: string; declare unit?: string; declare tall: boolean; declare disabled: boolean;
+  static override properties = { value: { type: Number }, min: { type: Number }, max: { type: Number }, step: { type: Number }, label: {}, text: {}, icon: {}, unit: {}, tall: { type: Boolean }, thin: { type: Boolean }, disabled: { type: Boolean } };
+  declare value: number; declare min: number; declare max: number; declare step: number; declare label: string; /** Wert in Worten, wenn die Zahl allein nichts sagt */ declare text?: string; declare icon?: string; declare unit?: string; declare tall: boolean; /** schmale Linie mit rundem Griff, über einem Bild */ declare thin: boolean; declare disabled: boolean;
   private pending = new Pending(this); private swipe = new Swipe(); private start = 0; private shown = 0;
-  constructor() { super(); Object.assign(this, { value: 0, min: 0, max: 100, step: 1, label: "", tall: false, disabled: false }); }
+  constructor() { super(); Object.assign(this, { value: 0, min: 0, max: 100, step: 1, label: "", tall: false, thin: false, disabled: false }); }
   private send(type: "slide" | "commit", value: number) {
     const v = Math.min(this.max, Math.max(this.min, this.min + Math.round((value - this.min) / this.step) * this.step));
     if (type === "slide") this.pending.drag(v); else this.pending.release(v);
@@ -33,6 +33,9 @@ export class HearthSlider extends LitElement {
     :host([tall]) input { block-size: var(--h-row); border-radius: var(--h-r-card); }
     input::-webkit-slider-thumb { -webkit-appearance: none; inline-size: 6px; block-size: 26px; border-radius: 3px; background: var(--h-grip, #fff); margin-inline: 6px; }
     input::-moz-range-thumb { inline-size: 6px; block-size: 26px; border: 0; border-radius: 3px; background: var(--h-grip, #fff); }
+    :host([thin]) input { block-size: 32px; border-radius: 0; background: linear-gradient(90deg, var(--c) var(--p), rgb(255 255 255 / .16) 0) center / 100% 6px no-repeat; }
+    :host([thin]) input::-webkit-slider-thumb { inline-size: 18px; block-size: 18px; border-radius: 50%; margin: 0; background: #fff; box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 45%, transparent); }
+    :host([thin]) input::-moz-range-thumb { inline-size: 18px; block-size: 18px; border-radius: 50%; background: #fff; }
     input:disabled { opacity: .45; }
     ha-icon, output { position: absolute; inset-block: 0; margin-block: auto; pointer-events: none; }
     ha-icon { inset-inline-start: 16px; }
@@ -42,7 +45,7 @@ export class HearthSlider extends LitElement {
     const v = (this.shown = this.pending.show(this.value));
     return html`<div class="bar" @pointerdown=${this.down} @pointermove=${this.move} @pointerup=${this.up} @pointercancel=${this.cancel}>
       <input type="range" min=${this.min} max=${this.max} step=${this.step} .value=${String(v)} ?disabled=${this.disabled} aria-label=${this.label} aria-valuetext=${this.text ?? nothing}
-        style="--p:${((v - this.min) / (this.max - this.min)) * 100}%" @input=${(e: Event) => { e.stopPropagation(); this.send("slide", +(e.target as HTMLInputElement).value); }} @change=${(e: Event) => { e.stopPropagation(); this.send("commit", +(e.target as HTMLInputElement).value); }}>
+        style="--p:${this.max > this.min ? ((v - this.min) / (this.max - this.min)) * 100 : 100}%" @input=${(e: Event) => { e.stopPropagation(); this.send("slide", +(e.target as HTMLInputElement).value); }} @change=${(e: Event) => { e.stopPropagation(); this.send("commit", +(e.target as HTMLInputElement).value); }}>
       ${this.icon ? icon(this.icon) : nothing}${this.unit ? html`<output>${digits_of(v)}${this.unit}</output>` : nothing}</div>`;
   }
 }

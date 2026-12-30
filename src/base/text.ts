@@ -8,7 +8,7 @@ export const EN: Record<string, string> = {
   "Bereiche": "Sections", ", Netzbezug": ", using grid power", ", Einspeisung": ", feeding in", "Zurück": "Back", "Schließen": "Close", "Einschalten": "Turn on", "Ausschalten": "Turn off",
   
   
-  "Für „{}“ fehlt „{}“ in der Einstellung der Karte.": "{} needs “{}” in the card configuration.", "Die Seite „{}“ gibt es nur am Desktop.": "The page “{}” is for the desktop only.",
+  "Für „{}“ fehlt „{}“ in der Einstellung der Karte.": "{} needs “{}” in the card configuration.",
   "Auf „{}“ ist keine Karte von hearth.": "There is no hearth card on “{}”.", "Das Dashboard „{}“ ist nicht zu lesen.": "The dashboard “{}” cannot be read.", "Die Seite „{}“ enthält sich selbst.": "The page “{}” contains itself.", "Die Seite „{}“ gibt es nicht.": "There is no page “{}”.",
   "Alle Räume": "All rooms", "Aktueller Raum": "Current room", "Laufbalken": "Running", "Größe": "Size", "flach": "flat", "hoch": "tall", "Farben": "Colors", "wie das Thema": "from the theme", "Einstellung von Dashboard": "Settings from dashboard",
   "Nur für das Teil „Raum“.": "Only for the part “Room”.", "Räume, Geräte und alles andere kommen von der hearth-Karte dort.": "Rooms, devices and everything else come from the hearth card there.",
@@ -44,7 +44,7 @@ export const EN: Record<string, string> = {
   // Desktop
   "Haus": "Home", "3D-Druck": "3D print", "3D-Drucker": "3D printer", 
   "Leise": "Silent", "Standard": "Standard", "Sport": "Sport", "Rasant": "Ludicrous", "sehr trocken": "very dry", "trocken": "dry", "mäßig feucht": "slightly damp", "feucht": "damp", "sehr feucht": "very damp", "Trockenmittel bald trocknen oder tauschen": "Dry or replace the desiccant soon", "Trockenmittel trocknen oder tauschen": "Dry or replace the desiccant", "Trockenmittel sofort tauschen, Filament trocknen": "Replace the desiccant now, dry the filament", "nicht erkannt": "not detected", "Düse": "Nozzle", "Bett": "Bed", "Druckraum": "Chamber", "Licht im Drucker": "Printer light", "Fortsetzen": "Resume", "Abbrechen": "Stop",
-  "angehalten": "paused", "bereitet vor": "preparing", "fertig um {}": "done at {}", "noch {}": "{} left", "Bereit": "Ready", "Schicht {} von {}": "Layer {} of {}", "Schicht ansehen": "View layer", "Kamera groß zeigen": "Show camera large", "Teil groß zeigen": "Show part large", "Teil": "Part", "Das Teil in 3D, Ziehen dreht es": "The part in 3D, drag to rotate",
+  "angehalten": "paused", "bereitet vor": "preparing", "fertig um {}": "done at {}", "noch {}": "{} left", "Bereit": "Ready", "Schicht {} von {}": "Layer {} of {}", "Schicht ansehen": "View layer", "Kamera groß zeigen": "Show camera large", "Teil groß zeigen": "Show part large", "Teil": "Part", "Das Teil in 3D: Ziehen dreht, zwei Finger oder das Mausrad vergrößern": "The part in 3D: drag to rotate, pinch or scroll to zoom",
   "Wetter": "Weather", "draußen": "outside", "Die Vorhersage ist gerade nicht erreichbar.": "The forecast is unavailable right now.", 
   // Batterien und System
   "Keine Batterie trägt das Label „{}“.": "No battery has the label “{}”.", "Nur unter {} zeigen": "Only show below {}", "{} weitere ab {}": "{} more at {} or above", "Alle {} ab {}": "All {} at {} or above", "Batterie": "Battery", "Gewechselt": "Replaced", "Wechsel eingetragen": "Replacement saved", "Wirklich gewechselt?": "Really replaced?", "Batterie gewechselt": "Battery replaced",
