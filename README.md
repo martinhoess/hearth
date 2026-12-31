@@ -258,7 +258,7 @@ On the desktop, cards with buttons come before flat ones, and the forecast sits 
 | `blocks` | what the page consists of, see below |
 
 `when`, `count`, `alert` and `color` take [templates](https://www.home-assistant.io/docs/configuration/templating/). Home Assistant evaluates them and reports only new results. Try them
-in its developer tools first. Instead of a template, the first three take a number hearth knows: `shopping`, `parcels`, `offline`, `weak_batteries`, `empty_batteries`, `problems`.
+in its developer tools first. Instead of a template, the first three take a number hearth knows: `shopping`, `parcels`, `parcels_left` (without the delivered ones), `offline`, `weak_batteries`, `empty_batteries`, `problems`.
 
 The same keys work for one place only: `bar: [{ page: batteries, count: empty_batteries }, more]`. Parts and rooms on a home page take `when` this way. The `blocks` of a page belong under `pages`.
 
@@ -371,7 +371,7 @@ energy:                       # top consumers come from the energy dashboard of 
   sums: [{ name: Usage, icon: home-lightning-bolt, color: bad, day: sensor.use_day, month: sensor.use_month, year: sensor.use_year }]     # "tomorrow" takes a forecast
   solar: { name: Balcony, entity: sensor.balcony_power }     # a second system with its own curve, always 0 at night
 parcels:                      # page with what arrives today, from a sensor that lists it
-  list: sensor.parcels_today  # attribute `parcels`: carrier, contents (articles separated by "; "), barcodes, status, planned_from, planned_to, stops
+  list: sensor.parcels_today  # attribute `parcels`: carrier, contents (articles separated by "; "), barcodes, status, planned_from, planned_to, stops, and with status "delivered" delivered_at
   driver: device_tracker.parcel_driver  # optional, shown on a map, with `distance_km`
 map:                          # the map card of Home Assistant with a 24 hour trail
   - { entity: device_tracker.phone, name: Phone, icon: cellphone, color: cool }

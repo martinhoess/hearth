@@ -38,7 +38,7 @@ export interface Here { sensor: string; away: string; keys?: Record<string, (str
 export interface Tracker { entity: string; name?: string; icon?: string; color?: Color; off?: boolean }
 /** Pakete von heute, etwa von parcel_arrival. `list`: Sensor mit dem Attribut `parcels`, das nächste zuerst. `driver`: der Fahrer für die Karte, mit `distance_km`. */
 export interface Parcels { list: string; driver?: string }
-export interface Parcel { carrier?: string | null; /** Artikel, mit „; “ getrennt */ contents?: string | null; /** alle Pakete dieser Lieferung */ barcodes?: string[]; status?: string; planned_from?: string | null; planned_to?: string | null; stops?: number | null; /** mindestens einer mehr als `stops` */ stops_more?: boolean }
+export interface Parcel { carrier?: string | null; /** Artikel, mit „; “ getrennt */ contents?: string | null; /** alle Pakete dieser Lieferung */ barcodes?: string[]; status?: string; planned_from?: string | null; planned_to?: string | null; stops?: number | null; /** mindestens einer mehr als `stops` */ stops_more?: boolean; /** nur bei `status` „delivered“ */ delivered_at?: string | null }
 export const parcels_of = (h: Hass, p?: Parcels): Parcel[] => { const s = h.states[p?.list ?? ""]; return lost(s) ? [] : (s!.attributes.parcels as Parcel[] | undefined) ?? []; };
 /** Energieseite. `now`: Werte neben dem Netz, `above` zeigt einen erst über dieser Grenze. `chart`: Verbrauch, dann Erzeugung. `solar`: Anlage mit eigenem Verlauf. */
 export interface Energy { now: { entity: string; name: string; icon: string; color: Color; above?: number }[]; chart: string[]; solar?: { name: string; entity: string };

@@ -25,6 +25,7 @@ Die Startseite SHALL fest über der Leiste zeigen, was gerade läuft, auch beim 
 #### Scenario: Phase
 - **WHEN** ein laufendes Gerät in `phase` sagt, was es gerade tut
 - **THEN** steht das im Laufbalken unter dem Namen und in der Kachel des Raums, den es öffnet oder der unter `room` steht, anstelle der Feuchte, auf der Raumseite in der Zeile des Geräts; ein leeres Wort in `labels` blendet es aus (Beleg: `tools/browser.py`, „Phase im Laufbalken“, „Phase in der Raumkachel“, „leeres Wort“, „Phase in der Gerätezeile“, „lange Phase“; `test/home.test.ts`, „Phase“)
+- **AND** auf der Raumkarte am Desktop am rechten Rand, vor einem Knopf im Kopf der Karte, zu lang wird sie gekürzt (Beleg: `tools/browser.py`, „Phase am rechten Rand“)
 
 #### Scenario: Zustand mit Zusätzen
 - **WHEN** `states` den Eintrag `*On Battery*` hat und die USV „On Battery, Battery Discharging“ meldet

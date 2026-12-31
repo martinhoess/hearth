@@ -1,5 +1,5 @@
 /** Was wo steht. Der Standard hat dasselbe Format wie die Einstellung (`layout`, `pages`), danach gibt es nur noch fertige Listen. Rein und ohne DOM. */
-import { type Config, type Hass, type Tracker, is_limit, limit, parcels_of } from "./ha.ts";
+import { type Config, type Hass, type Parcel, type Tracker, is_limit, limit, parcels_of } from "./ha.ts";
 import { type Flow, flow_of } from "./home.ts";
 import { PARTS, type Size, VIEWS, has, split } from "./parts.ts";
 import { batteries_of, offline_devices, problem_count } from "./problems.ts";
@@ -35,9 +35,10 @@ export const parts_in = (list: Block[] = []): string[] => list.flatMap((b) => [.
 const KINDS = ["map", "text", "list", "devices", "card", "part", "row"];
 export const PALETTE = ["light", "lamp", "heat", "cool", "good", "bad", "warn", "plum", "soft", "ink"];
 
+const pieces = (list: Parcel[]) => list.reduce((n, p) => n + (p.barcodes?.length || 1), 0);
 /** Zahlen, die hearth selbst kennt. Sie hängen an Labels und Geräten und wären als Template lang. */
 export const NUMBERS: Record<string, (h: Hass, c: Config) => number> = {
-  shopping: (h, c) => +(h.states[c.shopping ?? ""]?.state ?? 0) || 0, /** Pakete, auch wenn mehrere mit einem Wagen kommen */ parcels: (h, c) => parcels_of(h, c.parcels).reduce((n, p) => n + (p.barcodes?.length || 1), 0), offline: (h, c) => offline_devices(h, c).length, problems: problem_count,
+  shopping: (h, c) => +(h.states[c.shopping ?? ""]?.state ?? 0) || 0, /** Pakete, auch wenn mehrere mit einem Wagen kommen */ parcels: (h, c) => pieces(parcels_of(h, c.parcels)), /** ohne die schon zugestellten */ parcels_left: (h, c) => pieces(parcels_of(h, c.parcels).filter((p) => p.status !== "delivered")), offline: (h, c) => offline_devices(h, c).length, problems: problem_count,
   weak_batteries: (h, c) => batteries_of(h, c).filter((b) => b.level < c.battery_levels.weak).length, empty_batteries: (h, c) => batteries_of(h, c).filter((b) => b.level < c.battery_levels.empty).length,
 };
 
@@ -45,7 +46,7 @@ export const NUMBERS: Record<string, (h: Hass, c: Config) => number> = {
 function pages_of(c: Config): Record<string, Page> {
   const pages: Record<string, Page> = Object.fromEntries(Object.entries(VIEWS).map(([k, { name, short, icon, count, alert, color }]) => [k, { name, icon, ...(short ? { short } : {}), ...(count ? { count } : {}), ...(alert ? { alert } : {}), ...(color ? { color } : {}) }]));
   if (c.map) pages.map.blocks = [{ map: c.map, filter: true }];
-  if (c.parcels) Object.assign(pages.parcels, { when: "parcels", count: "parcels", blocks: [...(c.parcels.driver ? [{ when: "parcels", map: [{ entity: c.parcels.driver }] }] : []), { text: "parcels", note: "parcels" }, { list: "parcels" }] });
+  if (c.parcels) Object.assign(pages.parcels, { when: "parcels", count: "parcels_left", blocks: [...(c.parcels.driver ? [{ when: "parcels", map: [{ entity: c.parcels.driver }] }] : []), { text: "parcels", note: "parcels" }, { list: "parcels" }] });
   if (c.desk) pages.more = { name: "Geräte", icon: "view-grid-outline" };  // dort stehen die Seiten schon in der Leiste, übrig bleiben die Geräte
   return pages;
 }

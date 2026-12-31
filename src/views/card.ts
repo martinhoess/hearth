@@ -17,8 +17,9 @@ export class HearthCard extends HearthElement {
   static override styles = [shared, css`
     :host { container-type: inline-size; } section { position: relative; display: flex; flex-direction: column; justify-content: center; min-block-size: 100%; border-radius: var(--h-r-card); background: var(--h-card); overflow: hidden; --h-key: 62px; --h-key-icon: 24px; }
     .house { display: flex; align-items: center; gap: 10px; block-size: 60px; padding-inline-start: 6px; font-weight: 500; } .house ha-icon { inline-size: 44px; block-size: 44px; padding: 11px; border-radius: var(--h-r-btn); background: var(--h-raised); color: var(--h-soft); }
-    .top { --h-key: 48px; --h-key-icon: 20px; position: absolute; inset-inline-end: 8px; inset-block-start: 8px; min-inline-size: 72px; } section:not(:has(.keys)) .top { inset-block: 0; margin-block: auto; block-size: 48px; }
+    .top { --h-key: 48px; --h-key-icon: 20px; position: absolute; inset-inline-end: 8px; inset-block-start: 8px; inline-size: 80px; } section:not(:has(.keys)) .top { inset-block: 0; margin-block: auto; block-size: 48px; }
     section:not(:has(.keys)) hearth-tile { flex: 1; }  /* der Balken der Helligkeit füllt die ganze Karte */
+    section:has(.top) hearth-tile { --h-aside: 96px; }  /* die Phase endet vor dem Knopf */
     .keys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 4px 8px 8px; }
     @container (max-width: 380px) { .keys:not(.many) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .many { --h-key-name: none; } }
   `];

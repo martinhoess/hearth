@@ -75,7 +75,7 @@ Startseiten SHALL außer Seiten auch Räume (`room/<Bereich>`), jedes Teil (`cal
 - **THEN** steht der Eintrag trotzdem da, und die Startseite nennt den Fehler (Beleg: `tools/browser.py`, „Template mit Fehler“)
 
 ### Requirement: Eingebaute Zahlen
-`when`, `count` und `alert` SHALL statt eines Templates auch eine der Zahlen nehmen, die hearth selbst kennt: `shopping`, `parcels`, `offline`, `weak_batteries`, `empty_batteries`, `problems`.
+`when`, `count` und `alert` SHALL statt eines Templates auch eine der Zahlen nehmen, die hearth selbst kennt: `shopping`, `parcels`, `parcels_left`, `offline`, `weak_batteries`, `empty_batteries`, `problems`.
 
 #### Scenario: Zahl nur an einem Ort
 - **WHEN** ein Eintrag in `bar` ein eigenes `count` nennt
@@ -87,6 +87,7 @@ Eine Seite mit `blocks` SHALL genau diese Bausteine untereinander zeigen: `map` 
 #### Scenario: Karte und Pakete
 - **WHEN** `map` oder `parcels` in der Einstellung stehen und `pages` nichts dazu nennt
 - **THEN** ergeben sie die Seiten „Karte“ und „Pakete“ wie bisher (Beleg: `tools/browser.py`, „Pakete:“)
+- **AND** ein Paket mit `status: delivered` steht mit „zugestellt“ und der Uhrzeit aus `delivered_at` da, ohne Uhrzeit nur mit „zugestellt“ (Beleg: `tools/browser.py`, „zugestellt, noch in der Liste“)
 
 #### Scenario: Neue Seite
 - **WHEN** `pages` eine unbekannte Seite mit Bausteinen enthält und `bar` sie nennt
