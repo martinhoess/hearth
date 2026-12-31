@@ -54,10 +54,8 @@ export const run_color = (r: Running) => (r.color?.startsWith("#") ? r.color : `
 export function phase_text(h: Hass, r: Running): string {
   const s = h.states[r.phase ?? ""]; return lost(s) ? "" : r.labels?.[s!.state] ?? h.formatEntityState?.(s!) ?? s!.state;
 }
-/** Bereich, in dessen Kachel die Phase steht. */
-export const phase_room = (r: Running) => (r.phase ? r.room ?? /^room\/(.+)/.exec(r.open ?? "")?.[1] : undefined);
-/** Das erste laufende Gerät dieses Raums, das eine Phase nennt. */
-export const phase_in = (h: Hass, list: Running[], area: string) => list.find((r) => phase_room(r) === area && runs(h, r) && phase_text(h, r));
+/** Das erste laufende Gerät, das seine Phase auch in der Kachel dieses Raums zeigen soll. */
+export const phase_in = (h: Hass, list: Running[], area: string) => list.find((r) => r.phase && r.room === area && runs(h, r) && phase_text(h, r));
 
 /** Montag bis Freitag, und keiner der Kalender (Urlaub, Feiertage) läuft. */
 export const is_workday = (h: Hass, off: string[], now = new Date()) => now.getDay() % 6 !== 0 && !off.some((id) => h.states[id]?.state === "on");

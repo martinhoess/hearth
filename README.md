@@ -145,7 +145,7 @@ options:                      # per device, and also the order inside a room
 ```yaml
 running:                      # at most three, shortest time left first
   - { entity: binary_sensor.washer_running, name: Washer, icon: washing-machine, left: sensor.washer_left, progress: sensor.washer_progress, open: room/bathroom }
-  - { entity: sensor.printer, states: [running], name: 3D print, icon: printer-3d, left: sensor.printer_left, phase: sensor.printer_stage, open: page/printer, room: office }     # opens its page, "room" keeps its phase on the tile of the office
+  - { entity: sensor.printer, states: [running], name: 3D print, icon: printer-3d, left: sensor.printer_left, phase: sensor.printer_stage, open: page/printer }     # opens its page
   - { entity: sensor.speaker_next_timer, until: sensor.speaker_next_timer, cancel: timer_list.speaker, name: Timer, icon: timer-outline }
   - { entity: binary_sensor.speaker_ringing, press: button.speaker_stop, name: Timer, icon: timer-alert, color: warn }
   - { entity: binary_sensor.leak, name: Water leak, icon: water-alert, alarm: true, open: room/bathroom }
@@ -174,10 +174,10 @@ The desktop picks four events a day the same way and shows them by time. A numbe
 | `left`, `until` | time left, or the moment it ends. Without a value the entity's own `ends_at` counts |
 | `count_up` | `true` shows how long it has been running while no end is known, for example a microwave behind a metering plug. It counts from the last change of state, so use an entity with a single running state, such as on and off |
 | `progress` | percent. Without it the bar fills from start to end |
-| `phase` | sensor that says what the device is doing, such as rinsing. It shows in the bar, on the tile of the room the entry opens, and in the row of the device whose `active` is the same entity |
+| `phase` | sensor that says what the device is doing, such as rinsing. It shows in the bar and in the row of the device whose `active` is the same entity |
 | `labels` | your words for the phases, `{ Dry: Drying }`. An empty one hides the phase |
 | `open` | what a tap opens: `room/<area>`, `device/<entity>` or `page/<name>` |
-| `room` | area whose tile shows the phase, needed when `open` is not a room |
+| `room` | area whose tile shows the phase too, in place of the humidity. Meant for a warning; without it the phase stays in the bar |
 | `url` | a tap opens this address instead, for example another app |
 | `press` | a tap presses this button instead. A link to `…#press/button.speaker_stop` does the same, for example from a notification |
 | `cancel` | the second tap cancels the next timer of this `timer_list`. With several lists, `[timer_list.a, timer_list.b]`, it takes the next one of all, and one that is offline does not matter |

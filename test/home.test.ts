@@ -108,9 +108,9 @@ test("Woche: antwortet ein Kalender nicht, gilt sein letzter Stand, und es wird 
   broken = ["calendar.neu"]; await assert.rejects(load_week(h, [{ entity: "calendar.neu", icon: "calendar" }]));
 });
 test("Phase: eigenes Wort, sonst das von Home Assistant, leer blendet aus", () => {
-  const g = make_hass() as any, put = (id: string, state: string) => { g.states[id] = { entity_id: id, state, attributes: {} }; }, one = { entity: "binary_sensor.a", name: "A", icon: "a", phase: "sensor.a", labels: { Dry: "Trocknen", idle: "" }, open: "room/bath" }, two = { ...one, entity: "binary_sensor.b", name: "B", phase: "sensor.b" };
+  const g = make_hass() as any, put = (id: string, state: string) => { g.states[id] = { entity_id: id, state, attributes: {} }; }, one = { entity: "binary_sensor.a", name: "A", icon: "a", phase: "sensor.a", labels: { Dry: "Trocknen", idle: "" }, open: "room/bath", room: "bath" }, two = { ...one, entity: "binary_sensor.b", name: "B", phase: "sensor.b" };
   g.formatEntityState = (s: { state: string }) => "HA " + s.state; put("binary_sensor.a", "on"); put("binary_sensor.b", "on"); put("sensor.a", "idle"); put("sensor.b", "Dry");
-  assert.equal(phase_text(g, one), ""); assert.equal(phase_text(g, two), "Trocknen"); assert.equal(phase_in(g, [one, two], "bath")?.name, "B", "wer nichts sagt, wird übersprungen"); assert.equal(phase_in(g, [one, two], "office"), undefined); assert.equal(phase_in(g, [{ ...two, open: "page/printer", room: "office" }], "office")?.name, "B", "eigene Seite, Phase trotzdem im Raum");
+  assert.equal(phase_text(g, one), ""); assert.equal(phase_text(g, two), "Trocknen"); assert.equal(phase_in(g, [one, two], "bath")?.name, "B", "wer nichts sagt, wird übersprungen"); assert.equal(phase_in(g, [one, two], "office"), undefined); assert.equal(phase_in(g, [{ ...two, room: undefined }], "bath"), undefined, "ohne room nur im Laufbalken");
   put("sensor.a", "Rinse"); assert.equal(phase_text(g, one), "HA Rinse"); assert.equal(phase_in(g, [one, two], "bath")?.name, "A"); put("binary_sensor.a", "off"); assert.equal(phase_in(g, [one, two], "bath")?.name, "B"); put("sensor.b", "unknown"); assert.equal(phase_in(g, [one, two], "bath"), undefined);
 });
 test("Laufbalken: Platzhalter im Zustand", () => {
