@@ -38,7 +38,7 @@ export class HearthStrip extends HearthElement {
     else this.open(r.open!);
   }
   protected override render() {
-    const s = this.hass.states, list = running_now(this.hass, this.config.running); this.counting = list.some((r) => r.until || s[r.entity]?.attributes.ends_at); this.rising = list.some((r) => since_text(s, r));
+    const s = this.hass.states, list = running_now(this.hass, this.config.running); const since = list.map((r) => since_text(s, r)); this.rising = since.some((x) => x.endsWith(" s")); this.counting = list.some((r, i) => since[i] || r.until || s[r.entity]?.attributes.ends_at);  // Sekunden nur in der ersten Minute
     return html`<div class=${list.length > 2 ? "tight" : ""}>${list.map((r) => {
       const left = rest_text(s, r) || (r.press ? t("Stopp") : ""), up = left ? "" : since_text(s, r), armed = this.arm.is(this.key(r)), what = r.press || r.cancel ? t(", beenden") : "", done = done_percent(s, r), phase = phase_text(this.hass, r);
       const look = `run ${r.alarm ? "alarm" : armed ? "armed" : ""}`, color = `--c:${run_color(r)}`, title = r.name + (phase ? ", " + phase : ""), say = (left && !r.press ? t("{}, noch {}", title, left) : up ? t("{}, seit {}", title, up) : title) + what;

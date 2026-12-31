@@ -42,6 +42,6 @@ export function offline_devices(h: Hass, c: Config): string[] {
   }
   return out.sort((a, b) => a.localeCompare(b, locale()));
 }
-/** Updates, die HA selbst einspielen kann (Bit 1). Dieselbe Regel wie in seiner Seitenleiste, Übersprungenes ist dort „off“. shortcut: Ohne Eintrag in der Registry (Template oder MQTT ohne `unique_id`) fehlt eines hier, dafür läuft nicht jede Meldung über alle Zustände. */
+/** Updates, die HA selbst einspielen kann (Bit 1). Dieselbe Regel wie in seiner Seitenleiste, Übersprungenes ist dort „off“. shortcut: Ohne Eintrag in der Registry (Template oder MQTT ohne `unique_id`) fehlt eines hier, dafür läuft nicht jede Meldung über alle Zustände. Nachrüsten, sobald jemand so ein Update hat. */
 export const pending_updates = (h: Hass, c: Config) => index_of(h, c).updates.filter((id) => h.states[id]?.state === "on" && h.states[id].attributes.supported_features & 1);
 export const problem_count = (h: Hass, c: Config) => offline_devices(h, c).length + batteries_of(h, c).filter((b) => b.level < c.battery_levels.empty).length;

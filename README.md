@@ -18,7 +18,7 @@ works.
   relevant change causes exactly one. The browser test checks both on every run.
 - **English and German**, following your Home Assistant profile, including its number and time format.
 
-It is dark only and has no visual editor. `hearth-page` is made for a phone held upright, `hearth-desk` for a window at least 1,100 pixels wide.
+Without a theme it is dark, a [theme](#colors-and-limits) can make it light. The two pages have no visual editor. `hearth-page` is made for a phone held upright, `hearth-desk` for a window at least 1,100 pixels wide.
 
 ## Screenshots
 
@@ -371,7 +371,7 @@ energy:                       # top consumers come from the energy dashboard of 
   sums: [{ name: Usage, icon: home-lightning-bolt, color: bad, day: sensor.use_day, month: sensor.use_month, year: sensor.use_year }]     # "tomorrow" takes a forecast
   solar: { name: Balcony, entity: sensor.balcony_power }     # a second system with its own curve, always 0 at night
 parcels:                      # page with what arrives today, from a sensor that lists it
-  list: sensor.parcels_today  # attribute `parcels`: carrier, contents (articles separated by "; "), barcodes, status, planned_from, planned_to, stops, and with status "delivered" delivered_at
+  list: sensor.parcels_today  # attribute `parcels`: carrier, contents (articles separated by "; "), barcodes, status, planned_from, planned_to, stops, stops_more (true for "more than" that many), and with status "delivered" delivered_at
   driver: device_tracker.parcel_driver  # optional, shown on a map, with `distance_km`
 map:                          # the map card of Home Assistant with a 24 hour trail
   - { entity: device_tracker.phone, name: Phone, icon: cellphone, color: cool }

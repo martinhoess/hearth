@@ -6,8 +6,10 @@ import { load_font } from "./style.ts";
 import { Templates } from "./template.ts";
 import { fix_language, use_language } from "./text.ts";
 
+/** Ein leerer Schlüssel in YAML, etwa `running:` ohne Einträge, ist `null` und zählt wie keiner. */
+const filled = <T extends object>(c: T) => Object.fromEntries(Object.entries(c).filter(([, v]) => v !== null)) as T;
 /** Füllt die Einstellung auf. `desk` sagt, welche der beiden Seiten sie beschreibt. */
-export const prepare = (c: Partial<Config>, desk: boolean): Config => ({ ...DEFAULTS, ...c, desk, battery_levels: { ...DEFAULTS.battery_levels, ...c.battery_levels }, timers: [c.timers ?? []].flat(), ...(c.energy ? { energy: { ...{ now: [], chart: [], sums: [] }, ...c.energy } } : {}), rooms: (c.rooms ?? []).map((r: Room | string) => (typeof r === "string" ? { area: r } : r)) });
+export const prepare = (c: Partial<Config>, desk: boolean): Config => ({ ...DEFAULTS, ...filled(c), desk, battery_levels: { ...DEFAULTS.battery_levels, ...filled(c.battery_levels ?? {}) }, timers: [c.timers ?? []].flat(), ...(c.energy ? { energy: { ...{ now: [], chart: [], sums: [] }, ...filled(c.energy) } } : {}), rooms: (c.rooms ?? []).map((r: Room | string) => (typeof r === "string" ? { area: r } : r)) });
 
 /** Was jedes Teil voraussetzt und nur die äußerste Karte besorgt: Schrift, Sprache, die Timer von run_timer und die Templates der Anordnung. */
 export class Supply implements ReactiveController {

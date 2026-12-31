@@ -93,6 +93,9 @@ export class Pending implements ReactiveController {
   }
 }
 
+/** Enter oder Leertaste auf einem Knopf. Dann gilt nicht, was der Zeiger davor getan hat. */
+const by_key = (e: Event) => (e as MouseEvent).detail === 0;
+
 /** Waagrechtes Wischen, getrennt von Tipp und Scrollen. */
 export class Swipe {
   moved = false;
@@ -109,6 +112,8 @@ export class Swipe {
     }
     return (dx / el.getBoundingClientRect().width) * 100;  // auch unter „zoom“ dieselbe Einheit wie clientX
   }
+  /** Ob dieser Klick ein Tipp ist und nicht das Ende des Wischens. */
+  tapped(e: Event) { return !this.moved || by_key(e); }
   /** Beendet das Wischen. `true`, wenn überhaupt eins begonnen hatte (nicht abgebrochen). */
   up(): boolean { const active = !!this.from; this.from = undefined; return active; }
 }
@@ -133,5 +138,7 @@ export class Hold {
   };
   move = (e: PointerEvent) => { if (Math.hypot(e.clientX - this.x, e.clientY - this.y) > 10) clearTimeout(this.timer); };
   up = () => clearTimeout(this.timer);
+  /** Ob dieser Klick ein Tipp ist und nicht das Ende des langen Drucks. */
+  tapped(e: Event) { return !this.fired || by_key(e); }
   menu = (e: Event, run: () => void) => { e.preventDefault(); clearTimeout(this.timer); if (!this.fired) run(); };
 }

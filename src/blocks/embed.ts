@@ -19,6 +19,7 @@ export class HearthEmbed extends HTMLElement {
     } catch { card = document.createElement("p"); card.textContent = t("Die Karte lässt sich nicht laden."); }
     if (c !== this._config) return;  // inzwischen eine andere, die baut sich selbst
     if (this.hasAttribute("fill")) card.layout = "grid";  // dann nimmt HA die Höhe des Rahmens statt eines Seitenverhältnisses
+    card.addEventListener("ll-rebuild", (e) => { e.stopPropagation(); if (this.card === card) void this.build(this._config!); }, { once: true });  // HA hält eine Karte versteckt, bis ihr Code geladen ist, und meldet sich dann
     card.hass = this._hass; this.card = card; this.replaceChildren(card);
   }
 }

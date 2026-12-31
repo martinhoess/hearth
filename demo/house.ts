@@ -41,7 +41,7 @@ export function make_house(log: unknown[] = []): ReturnType<typeof make_hass> {
   add("sensor.hub", "", "ok", {}, [], { device_id: "dev_hub" }); Object.assign(h.devices.dev_hub, { labels: ["important"], name: "Zigbee hub" });
   for (const [n, v] of [["grid", "-1240"], ["home", "912"], ["roof", "1874"], ["balcony", "278"], ["oven", "0"], ["dishwasher", "386"], ["washer", "214"], ["pc", "118"], ["printer", "96"], ["fridge", "54"]]) add(`sensor.${n}_power`, "", v, W);
   for (const [n, d, m, y, t] of [["use", "9.4", "168.2", "1846", ""], ["roof_sum", "24.6", "402.5", "2310", "21.8"], ["balcony_sum", "3.1", "51.7", "322", "2.9"]]) { add(`sensor.${n}_day`, "", d, KWH); add(`sensor.${n}_month`, "", m, KWH); add(`sensor.${n}_year`, "", y, KWH); if (t) add(`sensor.${n}_tomorrow`, "", t, KWH); }
-  add("sensor.storage", "", "82", P); add("sun.sun", "", "above_horizon", { next_rising: ahead(11 * 60 + 5), next_setting: ahead(3.8 * 60) }); add("todo.groceries", "", "0"); add("update.core", "", "on", { title: "Home Assistant Core" });
+  add("sensor.storage", "", "82", P); add("sun.sun", "", "above_horizon", { next_rising: ahead(11 * 60 + 5), next_setting: ahead(3.8 * 60) }); add("todo.groceries", "", "0"); add("update.core", "", "on", { supported_features: 1, title: "Home Assistant Core" });
   for (const [n, v] of [["disk_1", "34"], ["disk_2", "37"], ["disk_3", "36"], ["cpu", "48"]]) add("sensor." + n, "", v, C); add("sensor.ups_runtime", "", "42", { unit_of_measurement: "min" }); add("sensor.ups_load", "", "17", P);
 
   /** Verlauf einer Entität, 24 Stunden bis jetzt. */

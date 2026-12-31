@@ -26,7 +26,7 @@ export abstract class HearthSwitch extends HearthElement {
   /** Gibt es eine Geräteseite? */
   protected get page() { return !!this.timer || has_controls(this.entity); }
   protected details = () => { if (this.page) this.open("device/" + this.entity); };
-  protected press = () => { const id = this.entity, on = this.on; if (!this.hold.fired) this.arm.press(what_of(id, on), needs_confirm(this.config, id, on), () => this.turn(id, !on)); };
+  protected press = (e: Event) => { const id = this.entity, on = this.on; if (this.hold.tapped(e)) this.arm.press(what_of(id, on), needs_confirm(this.config, id, on), () => this.turn(id, !on)); };
   protected down = (e: PointerEvent) => this.hold.down(e, this.page ? this.details : undefined);
   protected move = this.hold.move; protected up = this.hold.up;
   protected menu = (e: Event) => { if (this.page) this.hold.menu(e, this.details); };

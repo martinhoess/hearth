@@ -6,7 +6,7 @@ import { icon } from "../base/icon.ts";
 import { line, line_css, line_parts, level } from "../blocks/line.ts";
 import { type Config, type Hass, lost, number, value_of } from "../base/ha.ts";
 import { memory } from "../base/memory.ts";
-import { batteries_of, battery_ids, battery_notes, battery_of, offline_devices } from "../base/problems.ts";
+import { batteries_of, battery_ids, battery_notes, battery_of, offline_devices, pending_updates } from "../base/problems.ts";
 
 type Levels = Config["battery_levels"];
 const color = (p: number, l: Levels) => (p < l.empty ? "bad" : p < l.weak ? "warn" : "good");
@@ -48,7 +48,7 @@ export class HearthSystem extends HearthElement {
   static override properties = { config: { attribute: false } };
   declare config: Config;
   protected override watched() { return this.config.system.flatMap((g) => g.rows.flatMap((r) => [...r.entities, r.note?.entity])).filter((x): x is string => !!x); }
-  private news(h: Hass) { return Object.keys(h.states).filter((id) => id.startsWith("update.") && h.states[id].state === "on"); }
+  private news(h: Hass) { return pending_updates(h, this.config); }
   protected override differs(old: Hass, next: Hass) { return super.differs(old, next) || offline_devices(old, this.config).join() !== offline_devices(next, this.config).join() || this.news(old).join() !== this.news(next).join(); }
   static override styles = [shared, line_css];
   protected override render() {
