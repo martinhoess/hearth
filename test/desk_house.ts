@@ -4,7 +4,7 @@ import { config, make_hass } from "./fixture.ts";
 import { layer, make_zip, wall } from "./zip.ts";
 
 /** Ein gedrehter Turm aus 60 Schichten. */
-const tower = () => Array.from({ length: 60 }, (_, i) => layer((i + 1) * 0.6, wall(Array.from({ length: 7 }, (_, k) => { const a = (k * Math.PI) / 3 + i / 40, r = 18 - i / 8; return [+(100 + r * Math.cos(a)).toFixed(3), +(100 + r * Math.sin(a)).toFixed(3)]; })))).join("");
+export const tower = () => Array.from({ length: 60 }, (_, i) => layer((i + 1) * 0.6, wall(Array.from({ length: 7 }, (_, k) => { const a = (k * Math.PI) / 3 + i / 40, r = 18 - i / 8; return [+(100 + r * Math.cos(a)).toFixed(3), +(100 + r * Math.sin(a)).toFixed(3)]; })))).join("");
 
 const HOUR = 3600e3;
 type Desk = ReturnType<typeof make_hass> & { subs: { type: string; stop: boolean }[]; files: { filename: string }[]; /** Reparaturen: was ansteht, wer zuhört */ issues: { ignored: boolean }[]; heard: Set<() => void>; ready: Set<() => void> };

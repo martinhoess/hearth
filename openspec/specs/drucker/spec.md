@@ -34,7 +34,7 @@ Die Druckseite SHALL aus einer einzigen Entität des Druckers alle übrigen find
 - **THEN** öffnet ein Knopf im Kopf der Seite diese App (Beleg: `tools/browser.py`, „App des Druckers“)
 
 ### Requirement: Teil in 3D
-Die Druckseite SHALL das Teil aus der Druckdatei zeichnen, gedruckte Schichten deckend, den Rest als Schatten. Die Datei SHALL sie nur bei offener Seite laden. Fehlt die Datei oder ist sie zu groß, SHALL groß die Kamera zu sehen sein.
+Die Druckseite SHALL das Teil aus der Druckdatei zeichnen, gedruckte Schichten deckend, den Rest als Schatten. Die Datei SHALL sie nur bei offener Seite laden. Liegt sie nur auf dem Drucker, SHALL die Seite sie über Home Assistant holen lassen. Fehlt die Datei oder ist sie zu groß, SHALL groß die Kamera zu sehen sein.
 
 #### Scenario: Schichten
 - **WHEN** eine Datei mit Außenwänden gelesen wird
@@ -43,6 +43,10 @@ Die Druckseite SHALL das Teil aus der Druckdatei zeichnen, gedruckte Schichten d
 #### Scenario: Keine Datei
 - **WHEN** Home Assistant keine Datei zum Druck hat
 - **THEN** zeigt die Bühne die Kamera (Beleg: `tools/browser.py`, „ohne Datei“)
+
+#### Scenario: Datei nur auf dem Drucker
+- **WHEN** Home Assistant den Druck kennt, die Datei aber noch auf dem Drucker liegt (`bambu_lab` ab 3.0.3)
+- **THEN** holt Home Assistant sie, danach erscheint das Teil. Scheitert das, bleibt die Kamera groß, und die Seite versucht es jede Minute wieder (Beleg: `test/printer.test.ts`, „liegt nur auf dem Drucker“, „bleibt die Antwort aus“)
 
 #### Scenario: Schicht ansehen
 - **WHEN** jemand den Schichtregler zieht, auch neben dem Griff

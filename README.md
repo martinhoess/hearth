@@ -93,7 +93,7 @@ All of these are optional. Without them the matching part simply does not appear
 | [Run Timer](https://github.com/martinhoess/run_timer) | turn off in 30 minutes, turn on in 2 hours, for every device that has an entry |
 | [Confirm Switch](https://github.com/martinhoess/confirm_switch) | shows when a switch with a run time turns itself off |
 | [Frigate](https://github.com/blakeblackshear/frigate-hass-integration) | clips, filters by person, vehicle, doorbell or motion, and a dot on cameras with alerts you have not seen |
-| [Bambu Lab](https://github.com/greghesp/ha-bambulab) | the printer page. The 3D view needs its print cache, set it to at least one file |
+| [Bambu Lab](https://github.com/greghesp/ha-bambulab) | the printer page. The 3D view needs its print cache: on from 3.0.3, at least one file before that |
 | [Battery Notes](https://github.com/andrew-codechimp/HA-Battery-Notes) | battery type, date of the last replacement, and a button to record a new one |
 
 ## Configuration
